@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { AlertTriangle, Droplets, Fuel, Info, MapPin, PackageOpen, ShieldCheck, Store, Truck, Wallet } from "lucide-react";
+import { AlertTriangle, Droplets, Fuel, Info, Loader2, MapPin, PackageOpen, ShieldCheck, Store, Truck, Wallet } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { useTransactions } from "@/context/TransactionContext";
@@ -302,6 +302,7 @@ export default function PaymentPage() {
                   />
                 ))}
                 <button type="submit" disabled={savingAddress} className="btn-secondary sm:col-span-2">
+                  {savingAddress && <Loader2 size={16} className="animate-spin" />}
                   {savingAddress ? "Saving…" : "Save address"}
                 </button>
               </form>
@@ -380,8 +381,9 @@ export default function PaymentPage() {
           </div>
 
           <button type="button" onClick={() => setModalOpen(true)} disabled={!canPay} className="btn-primary mt-5 w-full">
-            <ShieldCheck size={17} />
-            Pay {formatUSDT(total)}
+            {/* checkout preview masih dihitung di backend */}
+            {loadingPreview ? <Loader2 size={17} className="animate-spin" /> : <ShieldCheck size={17} />}
+            {loadingPreview ? "Calculating total…" : `Pay ${formatUSDT(total)}`}
           </button>
         </section>
       </div>

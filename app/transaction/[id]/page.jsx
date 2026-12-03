@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Hourglass,
+  Loader2,
   PackageCheck,
   PackageOpen,
   RefreshCw,
@@ -146,23 +147,30 @@ export default function TransactionDetailPage({ params }) {
   }
 
   async function handleCancel() {
+    if (busy) return;
     if (!window.confirm("Cancel this unpaid order?")) return;
+    setBusy("cancel");
     try {
       await cancelTransaction(tx.id);
       await loadOrder();
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Failed to cancel order."));
+    } finally {
+      setBusy("");
     }
   }
 
   async function handleRate(item) {
     const rating = ratings[item.orderItemId];
-    if (!rating) return;
+    if (!rating || busy) return;
+    setBusy(`rate-${item.orderItemId}`);
     try {
       await rateItem(item.orderItemId, rating);
       await loadOrder();
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Failed to rate item."));
+    } finally {
+      setBusy("");
     }
   }
 
@@ -204,8 +212,14 @@ export default function TransactionDetailPage({ params }) {
             {s === "pending_payment" && (
               <Panel tone="plain" icon={Hourglass} title="Waiting for payment">
                 The escrow deposit has not been confirmed yet.
-                <button type="button" onClick={handleCancel} className="btn-secondary mt-3 w-full !py-2 text-xs">
-                  Cancel order
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={!!busy}
+                  className="btn-secondary mt-3 w-full !py-2 text-xs"
+                >
+                  {busy === "cancel" && <Loader2 size={14} className="animate-spin" />}
+                  {busy === "cancel" ? "Cancelling…" : "Cancel order"}
                 </button>
               </Panel>
             )}
@@ -221,6 +235,7 @@ export default function TransactionDetailPage({ params }) {
                     disabled={!!busy}
                     className="btn-secondary mt-3 w-full !py-2 text-xs"
                   >
+                    {busy === "auto" && <Loader2 size={14} className="animate-spin" />}
                     Cancel & refund now
                   </button>
                 )}
@@ -260,7 +275,7 @@ export default function TransactionDetailPage({ params }) {
                 {!isPast(tx.buyerDeadlineAt) ? (
                   <div className="mt-3 flex flex-col gap-2">
                     <button type="button" onClick={handleConfirm} disabled={!!busy} className="btn-primary w-full">
-                      <PackageCheck size={17} />
+                      {busy === "confirm" ? <Loader2 size={17} className="animate-spin" /> : <PackageCheck size={17} />}
                       {busy === "confirm" ? "Accepting..." : "Accept order"}
                     </button>
                     {canRequestMore ? (
@@ -301,7 +316,7 @@ export default function TransactionDetailPage({ params }) {
                     disabled={!!busy}
                     className="btn-primary mt-3 w-full"
                   >
-                    <Truck size={17} />
+                    {busy === "return-ship" ? <Loader2 size={17} className="animate-spin" /> : <Truck size={17} />}
                     {busy === "return-ship" ? "Recording..." : "I've shipped the item back"}
                   </button>
                 ) : (
@@ -321,6 +336,7 @@ export default function TransactionDetailPage({ params }) {
                   disabled={!!busy}
                   className="btn-secondary mt-3 w-full !py-2 text-xs"
                 >
+                  {busy === "return-arrive" && <Loader2 size={14} className="animate-spin" />}
                   {busy === "return-arrive" ? "Recording..." : "Return arrived at the seller"}
                 </button>
               </Panel>
@@ -337,6 +353,7 @@ export default function TransactionDetailPage({ params }) {
                     disabled={!!busy}
                     className="btn-primary mt-3 w-full"
                   >
+                    {busy === "auto" && <Loader2 size={17} className="animate-spin" />}
                     Claim refund now
                   </button>
                 )}
@@ -432,9 +449,10 @@ export default function TransactionDetailPage({ params }) {
                       <button
                         type="button"
                         onClick={() => handleRate(item)}
-                        disabled={!ratings[item.orderItemId]}
+                        disabled={!ratings[item.orderItemId] || !!busy}
                         className="btn-secondary ml-auto !px-3 !py-1 text-xs"
                       >
+                        {busy === `rate-${item.orderItemId}` && <Loader2 size={12} className="animate-spin" />}
                         Rate item
                       </button>
                     </div>

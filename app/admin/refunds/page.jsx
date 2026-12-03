@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ChevronRight, Scale } from "lucide-react";
+import { ChevronRight, Loader2, Scale } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { refundService } from "@/services/RefundService";
 import { getApiErrorMessage } from "@/lib/axios";
@@ -12,6 +11,7 @@ import { BackButton } from "@/components/ui/BackButton";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 import { toast } from "@/lib/toast";
+import { PendingLink } from "@/components/ui/PendingLink";
 
 const FILTERS = [
   { value: "pending", label: "Pending" },
@@ -64,8 +64,11 @@ export default function AdminRefundsPage() {
             key={f.value || "all"}
             type="button"
             onClick={() => setStatus(f.value)}
+            disabled={loading && status === f.value}
+            aria-busy={(loading && status === f.value) || undefined}
             className={`chip border ${status === f.value ? "border-ink bg-ink text-white" : "border-border bg-surface text-ink-soft"}`}
           >
+            {loading && status === f.value && <Loader2 size={12} className="animate-spin" />}
             {f.label}
           </button>
         ))}
@@ -78,7 +81,7 @@ export default function AdminRefundsPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {rows.map((r) => (
-            <Link
+            <PendingLink
               key={r.id}
               href={`/admin/refunds/${r.id}`}
               className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
@@ -101,7 +104,7 @@ export default function AdminRefundsPage() {
                   <ChevronRight size={14} />
                 </span>
               </div>
-            </Link>
+            </PendingLink>
           ))}
         </div>
       )}

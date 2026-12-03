@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Loader2, Minus, Plus, Trash2 } from "lucide-react";
 import { formatUSDT } from "@/lib/format";
 import { useCart } from "@/context/CartContext";
 
@@ -12,6 +13,18 @@ export function CartItemRow({ item }) {
   const hasStock = typeof item.stock === "number";
   const outOfStock = hasStock && item.stock <= 0;
   const atMax = hasStock && item.qty >= item.stock;
+  // "dec" | "inc" saat update qty ke backend sedang berjalan
+  const [updating, setUpdating] = useState("");
+
+  async function changeQty(dir) {
+    if (updating) return;
+    setUpdating(dir);
+    try {
+      await setQty(item.id, item.qty + (dir === "inc" ? 1 : -1));
+    } finally {
+      setUpdating("");
+    }
+  }
 
   return (
     <div className="flex items-center gap-3 border-b border-border py-4 last:border-b-0 sm:gap-4">
@@ -47,24 +60,28 @@ export function CartItemRow({ item }) {
       </div>
 
       <div className="flex flex-col items-end gap-2">
-        <div className="flex items-center rounded-full border border-border">
+        <div
+          className="flex items-center rounded-full border border-border"
+          aria-busy={!!updating || undefined}
+        >
           <button
             type="button"
-            onClick={() => setQty(item.id, item.qty - 1)}
-            className="flex h-7 w-7 items-center justify-center rounded-full text-ink-soft transition-colors duration-150 hover:bg-paper active:scale-90"
+            onClick={() => changeQty("dec")}
+            disabled={!!updating}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-ink-soft transition-colors duration-150 hover:bg-paper active:scale-90 disabled:cursor-wait disabled:opacity-60 disabled:hover:bg-transparent disabled:active:scale-100"
             aria-label="Decrease quantity"
           >
-            <Minus size={12} />
+            {updating === "dec" ? <Loader2 size={12} className="animate-spin" /> : <Minus size={12} />}
           </button>
           <span className="w-7 text-center text-xs font-medium text-ink">{item.qty}</span>
           <button
             type="button"
-            onClick={() => setQty(item.id, item.qty + 1)}
-            disabled={atMax || outOfStock}
+            onClick={() => changeQty("inc")}
+            disabled={atMax || outOfStock || !!updating}
             className="flex h-7 w-7 items-center justify-center rounded-full text-ink-soft transition-colors duration-150 hover:bg-paper active:scale-90 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:active:scale-100"
             aria-label="Increase quantity"
           >
-            <Plus size={12} />
+            {updating === "inc" ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
           </button>
         </div>
         <button

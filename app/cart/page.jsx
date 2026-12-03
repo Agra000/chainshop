@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShoppingBag, Wallet } from "lucide-react";
+import { Loader2, ShoppingBag, Wallet } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { BackButton } from "@/components/ui/BackButton";
 import { CartItemRow } from "@/components/cart/CartItemRow";
@@ -21,9 +22,12 @@ export default function CartPage() {
   } = useCart();
 
   const allSelected = items.length > 0 && selectedItems.length === items.length;
+  // halaman payment langsung memuat checkout preview dari API -> tampilkan loading di tombol
+  const [proceeding, setProceeding] = useState(false);
 
   function handleProceed() {
-    if (selectedItems.length === 0) return;
+    if (selectedItems.length === 0 || proceeding) return;
+    setProceeding(true);
     router.push("/payment");
   }
 
@@ -75,11 +79,11 @@ export default function CartPage() {
             <button
               type="button"
               onClick={handleProceed}
-              disabled={selectedItems.length === 0}
+              disabled={selectedItems.length === 0 || proceeding}
               className="btn-primary !px-6"
             >
-              <Wallet size={17} />
-              Proceed to Payment
+              {proceeding ? <Loader2 size={17} className="animate-spin" /> : <Wallet size={17} />}
+              {proceeding ? "Loading…" : "Proceed to Payment"}
             </button>
           </div>
         </div>

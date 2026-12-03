@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Minus, Plus, ShoppingCart, Zap, Check, PackageX } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Zap, Check, PackageX, Loader2 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
 export function ProductActions({ product }) {
@@ -112,7 +112,13 @@ export function ProductActions({ product }) {
           disabled={!!busy}
           className="btn-secondary flex-1"
         >
-          {added ? <Check size={17} /> : <ShoppingCart size={17} />}
+          {busy === "cart" ? (
+            <Loader2 size={17} className="animate-spin" />
+          ) : added ? (
+            <Check size={17} />
+          ) : (
+            <ShoppingCart size={17} />
+          )}
           {added ? "Added to cart" : busy === "cart" ? "Adding…" : "Add to cart"}
         </button>
         <button
@@ -121,7 +127,7 @@ export function ProductActions({ product }) {
           disabled={!!busy}
           className="btn-primary flex-1"
         >
-          <Zap size={17} />
+          {busy === "buy" ? <Loader2 size={17} className="animate-spin" /> : <Zap size={17} />}
           {busy === "buy" ? "Processing…" : "Buy now"}
         </button>
       </div>

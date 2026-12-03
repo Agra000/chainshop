@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { Plus, Check, Ban } from "lucide-react";
+import { Plus, Check, Ban, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { formatUSDT } from "@/lib/format";
 import { RatingStars } from "@/components/common/RatingStars";
 import { useCart } from "@/context/CartContext";
+import { PendingLink } from "@/components/ui/PendingLink";
 
 function formatSold(sold) {
   if (sold >= 1000)
@@ -17,20 +17,27 @@ function formatSold(sold) {
 export function ProductCard({ product }) {
   const { addItem } = useCart();
   const [justAdded, setJustAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
   const outOfStock = (Number(product.stock) || 0) <= 0;
 
   async function handleAdd(e) {
     e.preventDefault();
     e.stopPropagation();
-    if (outOfStock) return;
-    const ok = await addItem(product, 1);
+    if (outOfStock || adding) return;
+    setAdding(true);
+    let ok = false;
+    try {
+      ok = await addItem(product, 1);
+    } finally {
+      setAdding(false);
+    }
     if (!ok) return;
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1200);
   }
 
   return (
-    <Link
+    <PendingLink
       href={`/product/${product.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-ink/10 hover:shadow-lg hover:shadow-ink/5"
     >
@@ -53,6 +60,7 @@ export function ProductCard({ product }) {
           type="button"
           onClick={handleAdd}
           disabled={outOfStock}
+          aria-busy={adding || undefined}
           aria-label={
             outOfStock
               ? `${product.name} is out of stock`
@@ -60,12 +68,22 @@ export function ProductCard({ product }) {
           }
           title={outOfStock ? "Stok habis" : undefined}
           className={`absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full shadow-md transition-all duration-200 ease-out active:scale-90 disabled:cursor-not-allowed disabled:bg-border disabled:text-ink-faint disabled:shadow-none disabled:active:scale-100 ${
-            justAdded
+            adding
+              ? "cursor-wait bg-navbar text-white"
+              : justAdded
               ? "bg-ledger text-white"
               : "bg-surface text-ink hover:bg-navbar hover:text-white"
           }`}
         >
-          {outOfStock ? <Ban size={16} /> : justAdded ? <Check size={16} /> : <Plus size={16} />}
+          {outOfStock ? (
+            <Ban size={16} />
+          ) : adding ? (
+            <Loader2 size={16} className="animate-spin" />
+          ) : justAdded ? (
+            <Check size={16} />
+          ) : (
+            <Plus size={16} />
+          )}
         </button>
       </div>
 
@@ -83,6 +101,6 @@ export function ProductCard({ product }) {
           </span>
         </div>
       </div>
-    </Link>
+    </PendingLink>
   );
 }

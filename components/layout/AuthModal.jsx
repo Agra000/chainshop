@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Wallet, Mail, Link2 } from "lucide-react";
+import { Wallet, Mail, Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { useAuth } from "@/context/AuthContext";
 
@@ -10,12 +10,15 @@ export function AuthModal({ open, mode, onClose }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [connecting, setConnecting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const busy = connecting || submitting;
 
   const title = mode === "signup" ? "Create your account" : "Log in to ChainShop";
 
   async function handleEmailSubmit(e) {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    if (!name.trim() || !email.trim() || busy) return;
+    setSubmitting(true);
     try {
       const res = await login({ name, email, mode });
       if (res?.status) {
@@ -25,10 +28,13 @@ export function AuthModal({ open, mode, onClose }) {
       }
     } catch (error) {
       // pesan error sudah ditampilkan di AuthContext
+    } finally {
+      setSubmitting(false);
     }
   }
 
   async function handleWalletConnect() {
+    if (busy) return;
     setConnecting(true);
     try {
       const res = await loginWithWallet();
@@ -77,9 +83,15 @@ export function AuthModal({ open, mode, onClose }) {
             required
           />
         </div>
-        <button type="submit" className="btn-primary mt-1 w-full">
-          <Mail size={16} />
-          {mode === "signup" ? "Create account" : "Log in"}
+        <button type="submit" disabled={busy} className="btn-primary mt-1 w-full">
+          {submitting ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
+          {submitting
+            ? mode === "signup"
+              ? "Creating account…"
+              : "Logging in…"
+            : mode === "signup"
+              ? "Create account"
+              : "Log in"}
         </button>
       </form>
 
@@ -92,12 +104,12 @@ export function AuthModal({ open, mode, onClose }) {
       <button
         type="button"
         onClick={handleWalletConnect}
-        disabled={connecting}
+        disabled={busy}
         className="btn-secondary w-full"
       >
         {connecting ? (
           <>
-            <Link2 size={16} className="animate-pulse" />
+            <Loader2 size={16} className="animate-spin" />
             Connecting wallet...
           </>
         ) : (

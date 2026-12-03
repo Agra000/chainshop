@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   Store,
   MapPin,
@@ -15,6 +14,7 @@ import {
   Boxes,
   Eye,
   Star,
+  Loader2,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { BackButton } from "@/components/ui/BackButton";
@@ -28,6 +28,7 @@ import { getApiErrorMessage } from "@/lib/axios";
 import { toast } from "@/lib/toast";
 import { CountBadge } from "@/components/common/CountBadge";
 import { useSellerNotifications } from "@/context/SellerNotificationContext";
+import { PendingLink } from "@/components/ui/PendingLink";
 
 export default function SellerDashboardPage() {
   const { user, deleteShop, hydrated } = useAuth();
@@ -173,13 +174,18 @@ export default function SellerDashboardPage() {
                 </span>
               </div>
 
-              <Link
+              <PendingLink
                 href="/seller/settings"
+                variant="none"
                 className="btn-secondary w-full !py-2 !text-xs"
               >
-                <Edit3 size={13} />
-                Edit shop info
-              </Link>
+                {(pending) => (
+                  <>
+                    {pending ? <Loader2 size={13} className="animate-spin" /> : <Edit3 size={13} />}
+                    Edit shop info
+                  </>
+                )}
+              </PendingLink>
             </div>
           </section>
 
@@ -221,9 +227,9 @@ export default function SellerDashboardPage() {
                 </>
               );
               return href ? (
-                <Link key={label} href={href} className="card relative px-4 py-3.5">
+                <PendingLink key={label} href={href} spinnerSize={18} className="card px-4 py-3.5">
                   {content}
-                </Link>
+                </PendingLink>
               ) : (
                 <div key={label} className="card px-4 py-3.5">
                   {content}
@@ -237,13 +243,18 @@ export default function SellerDashboardPage() {
               <h2 className="font-display text-base font-semibold text-ink">
                 Your products
               </h2>
-              <Link
+              <PendingLink
                 href="/seller/products/new"
+                variant="none"
                 className="btn-primary !px-4 !py-2 !text-xs"
               >
-                <PackagePlus size={14} />
-                Add product
-              </Link>
+                {(pending) => (
+                  <>
+                    {pending ? <Loader2 size={14} className="animate-spin" /> : <PackagePlus size={14} />}
+                    Add product
+                  </>
+                )}
+              </PendingLink>
             </div>
 
             {myProducts.length === 0 ? (
@@ -261,11 +272,14 @@ export default function SellerDashboardPage() {
                 {myProducts.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center gap-3 rounded-xl border border-border p-3 transition-colors duration-150 hover:border-ink/15 hover:bg-paper/50"
+                    className="relative flex items-center gap-3 rounded-xl border border-border p-3 transition-colors duration-150 hover:border-ink/15 hover:bg-paper/50"
                   >
                     {/* klik foto / nama -> halaman detail produk milik toko sendiri */}
-                    <Link
+                    {/* loading menutupi seluruh card (overlayOnParent), baik klik foto/nama maupun tombol Detail */}
+                    <PendingLink
                       href={`/seller/products/${p.id}`}
+                      overlayOnParent
+                      overlayClassName="rounded-xl"
                       className="flex min-w-0 flex-1 items-center gap-3"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -291,14 +305,16 @@ export default function SellerDashboardPage() {
                           </span>
                         </p>
                       </div>
-                    </Link>
-                    <Link
+                    </PendingLink>
+                    <PendingLink
                       href={`/seller/products/${p.id}`}
+                      overlayOnParent
+                      overlayClassName="rounded-xl"
                       className="btn-ghost hidden shrink-0 !px-3 !py-1.5 !text-xs sm:inline-flex"
                     >
                       <Eye size={13} />
                       Detail
-                    </Link>
+                    </PendingLink>
                     {/* <Link
                       href={`/seller/products/${p.id}/edit`}
                       className="btn-secondary shrink-0 !px-3 !py-1.5 !text-xs"

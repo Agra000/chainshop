@@ -410,6 +410,7 @@ export default function SellerOrderDetailPage({ params }) {
                   disabled={!!busy || (!readPendingShip() && !/^0x[0-9a-fA-F]{64}$/.test(manualTx))}
                   className="btn-primary mt-3 w-full"
                 >
+                  {busy === "ship" && <Loader2 size={17} className="animate-spin" />}
                   Finish saving shipment
                 </button>
               </Panel>
@@ -444,6 +445,7 @@ export default function SellerOrderDetailPage({ params }) {
                     disabled={!!busy}
                     className="btn-primary mt-3 w-full"
                   >
+                    {busy === "auto" && <Loader2 size={17} className="animate-spin" />}
                     Release payment now
                   </button>
                 )}
@@ -467,6 +469,7 @@ export default function SellerOrderDetailPage({ params }) {
                     disabled={!!busy}
                     className="btn-primary mt-3 w-full"
                   >
+                    {busy === "auto" && <Loader2 size={17} className="animate-spin" />}
                     Release payment now
                   </button>
                 )}

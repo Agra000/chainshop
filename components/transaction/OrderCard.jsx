@@ -1,8 +1,8 @@
 import Image from "next/image";
-import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { formatDate, formatUSDT } from "@/lib/format";
 import { ORDER_STAGES } from "@/context/TransactionContext";
+import { PendingLink } from "@/components/ui/PendingLink";
 
 const STATUS_STYLE = {
   0: "bg-seal-soft text-seal-dark",
@@ -65,20 +65,21 @@ export function OrderCard({ tx, ctaLabel = "View details", href, footer }) {
 
   if (!footer) {
     return (
-      <Link
+      <PendingLink
         href={link}
         className={`flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-5 ${CARD_HOVER}`}
       >
         {body}
-      </Link>
+      </PendingLink>
     );
   }
 
   return (
-    <div className={`overflow-hidden rounded-2xl border border-border bg-surface ${CARD_HOVER}`}>
-      <Link href={link} className="flex flex-col gap-3 p-4 sm:p-5">
+    <div className={`relative overflow-hidden rounded-2xl border border-border bg-surface ${CARD_HOVER}`}>
+      {/* overlay loading menutupi seluruh kartu termasuk footer */}
+      <PendingLink href={link} overlayOnParent className="flex flex-col gap-3 p-4 sm:p-5">
         {body}
-      </Link>
+      </PendingLink>
       {footer}
     </div>
   );

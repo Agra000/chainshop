@@ -2,8 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import { Boxes, Edit3, ExternalLink, MessageSquare, ShoppingBag, Star, Trash2 } from "lucide-react";
+import { Boxes, Edit3, ExternalLink, Loader2, MessageSquare, ShoppingBag, Star, Trash2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/context/ProductContext";
 import { BackButton } from "@/components/ui/BackButton";
@@ -14,6 +13,7 @@ import { reviewService } from "@/services/ReviewService";
 import { getApiErrorMessage } from "@/lib/axios";
 import { formatDate, formatUSDT } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { PendingLink } from "@/components/ui/PendingLink";
 
 // Detail produk milik toko sendiri ("Toko Saya"): deskripsi, rating & ulasan buyer, tombol edit dan hapus.
 export default function SellerProductDetailPage() {
@@ -146,10 +146,14 @@ export default function SellerProductDetailPage() {
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Link href={`/seller/products/${product.id}/edit`} className="btn-primary flex-1">
-              <Edit3 size={16} />
-              Edit product
-            </Link>
+            <PendingLink href={`/seller/products/${product.id}/edit`} variant="none" className="btn-primary flex-1">
+              {(pending) => (
+                <>
+                  {pending ? <Loader2 size={16} className="animate-spin" /> : <Edit3 size={16} />}
+                  Edit product
+                </>
+              )}
+            </PendingLink>
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
@@ -159,13 +163,18 @@ export default function SellerProductDetailPage() {
               Delete product
             </button>
           </div>
-          <Link
+          <PendingLink
             href={`/product/${product.id}`}
+            variant="none"
             className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-ink-soft hover:text-ink"
           >
-            <ExternalLink size={13} />
-            See how buyers view this product
-          </Link>
+            {(pending) => (
+              <>
+                {pending ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
+                See how buyers view this product
+              </>
+            )}
+          </PendingLink>
         </div>
       </div>
 

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PackageSearch } from "lucide-react";
+import { Loader2, PackageSearch } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { mapOrderSummary } from "@/context/TransactionContext";
 import { orderService } from "@/services/OrderService";
@@ -76,12 +76,15 @@ function SellerOrders() {
             key={f.value}
             type="button"
             onClick={() => setStatus(f.value)}
+            disabled={loading && status === f.value}
+            aria-busy={(loading && status === f.value) || undefined}
             className={`chip shrink-0 border ${
               status === f.value
                 ? "border-ledger bg-ledger-soft text-ledger-dark"
                 : "border-border text-ink-soft hover:bg-paper"
             }`}
           >
+            {loading && status === f.value && <Loader2 size={12} className="animate-spin" />}
             {f.label}
           </button>
         ))}
