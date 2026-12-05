@@ -143,6 +143,25 @@ function ProductImageUpload({ value, onChange, error }) {
   );
 }
 
+const MAX_INT32 = 2147483647;
+
+/**
+ * Strip semua karakter selain angka bulat (0-9) supaya desimal, minus, huruf,
+ * maupun hasil paste tidak valid tidak bisa masuk ke field integer.
+ */
+function sanitizeInteger(value) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits.replace(/^0+(?=\d)/, "");
+}
+
+/** Blokir tombol karakter non-digit (., ,, e, E, +, -, huruf) sejak ditekan. */
+function blockNonIntegerKeys(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.length === 1 && !/^\d$/.test(e.key)) {
+    e.preventDefault();
+  }
+}
+
 /**
  * Shared name/category/price/stock/description/image form used to both
  * create a new product and edit an existing one. Every field is required —
@@ -156,7 +175,11 @@ export function ProductForm({
   submitIcon: SubmitIcon,
   cancelHref,
 }) {
-  const [form, setForm] = useState(initialValues);
+  const [form, setForm] = useState(() => ({
+    ...initialValues,
+    price: sanitizeInteger(initialValues.price),
+    stock: sanitizeInteger(initialValues.stock),
+  }));
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [productCategories, setProductCategories] = useState([]);
@@ -175,6 +198,14 @@ export function ProductForm({
     };
   }
 
+  function setInteger(field) {
+    return (e) => {
+      const sanitized = sanitizeInteger(e?.target ? e.target.value : e);
+      setForm((f) => ({ ...f, [field]: sanitized }));
+      setErrors((err) => ({ ...err, [field]: undefined }));
+    };
+  }
+
   function validate() {
     const next = {};
     if (!form.name.trim()) next.name = "Product name is required.";
@@ -182,19 +213,26 @@ export function ProductForm({
       next.name = `Product name must be at least ${MIN_NAME_LENGTH} characters.`;
     if (!form.category) next.category = "Pick a category.";
 
-    const priceNum = Number(form.price);
-    if (form.price === "" || Number.isNaN(priceNum) || priceNum <= 0) {
-      next.price = "Enter a valid price greater than 0.";
+    const priceStr = String(form.price).trim();
+    const priceNum = Number(priceStr);
+    if (
+      !/^\d+$/.test(priceStr) ||
+      !Number.isSafeInteger(priceNum) ||
+      priceNum <= 0
+    ) {
+      next.price = "Price must be a whole number greater than 0.";
     }
 
-    const stockNum = Number(form.stock);
+    const stockStr = String(form.stock).trim();
+    const stockNum = Number(stockStr);
     if (
-      form.stock === "" ||
-      Number.isNaN(stockNum) ||
-      !Number.isInteger(stockNum) ||
+      !/^\d+$/.test(stockStr) ||
+      !Number.isSafeInteger(stockNum) ||
       stockNum <= 0
     ) {
       next.stock = "Stock must be a whole number greater than 0.";
+    } else if (stockNum > MAX_INT32) {
+      next.stock = `Stock cannot exceed ${MAX_INT32.toLocaleString("en-US")}.`;
     }
 
     if (!form.description.trim()) next.description = "Description is required.";
@@ -215,8 +253,8 @@ export function ProductForm({
       await onSubmit({
         name: form.name.trim(),
         category: form.category,
-        price: Number(form.price),
-        stock: Number(form.stock),
+        price: Number.parseInt(form.price, 10),
+        stock: Number.parseInt(form.stock, 10),
         description: form.description.trim(),
         images: [form.image],
       });
@@ -286,13 +324,14 @@ export function ProductForm({
             Price (USDT)
           </label>
           <input
-            type="number"
-            min="0"
-            step="0.01"
+            type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={15}
             value={form.price}
-            onChange={set("price")}
-            placeholder="e.g. 25.00"
+            onKeyDown={blockNonIntegerKeys}
+            onChange={setInteger("price")}
+            placeholder="e.g. 25"
             className={`input-field ${errors.price ? "border-danger focus:border-danger" : ""}`}
           />
           {errors.price ? (
@@ -316,12 +355,13 @@ export function ProductForm({
             Stock
           </label>
           <input
-            type="number"
-            min="1"
-            step="1"
+            type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
+            maxLength={10}
             value={form.stock}
-            onChange={set("stock")}
+            onKeyDown={blockNonIntegerKeys}
+            onChange={setInteger("stock")}
             placeholder="e.g. 48"
             className={`input-field ${errors.stock ? "border-danger focus:border-danger" : ""}`}
           />

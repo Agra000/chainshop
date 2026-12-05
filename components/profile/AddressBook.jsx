@@ -208,10 +208,16 @@ function AddressForm({ initial, saving, onCancel, onSubmit, isFirst }) {
 
         <Field label="Kode pos (opsional)" error={errors.postalCode}>
           <input
+            type="text"
             inputMode="numeric"
+            pattern="[0-9]*"
             maxLength={5}
             value={form.postalCode}
-            onChange={set("postalCode")}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/\D/g, "").slice(0, 5);
+              setForm((f) => ({ ...f, postalCode: digits }));
+              if (errors.postalCode) setErrors((prev) => ({ ...prev, postalCode: undefined }));
+            }}
             placeholder="12345"
             autoComplete="postal-code"
             className={`input-field ${err("postalCode")}`}

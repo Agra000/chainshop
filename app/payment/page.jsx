@@ -108,6 +108,10 @@ export default function PaymentPage() {
 
   async function handleSaveAddress(e) {
     e.preventDefault();
+    if (addressForm.postalCode && !/^\d{5}$/.test(addressForm.postalCode)) {
+      toast.warning("Postal code must be 5 digits.");
+      return;
+    }
     setSavingAddress(true);
     try {
       const res = await addressService.UpsertAddress(user.userId, { ...addressForm, isDefault: true });
@@ -300,8 +304,18 @@ export default function PaymentPage() {
                 ].map(([field, label]) => (
                   <input
                     key={field}
+                    type="text"
+                    inputMode={field === "postalCode" ? "numeric" : undefined}
+                    pattern={field === "postalCode" ? "[0-9]*" : undefined}
+                    maxLength={field === "postalCode" ? 5 : undefined}
                     value={addressForm[field]}
-                    onChange={(e) => setAddressForm((f) => ({ ...f, [field]: e.target.value }))}
+                    onChange={(e) => {
+                      const val =
+                        field === "postalCode"
+                          ? e.target.value.replace(/\D/g, "").slice(0, 5)
+                          : e.target.value;
+                      setAddressForm((f) => ({ ...f, [field]: val }));
+                    }}
                     placeholder={label}
                     className="input-field"
                     required={field !== "postalCode"}
