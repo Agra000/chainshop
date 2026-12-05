@@ -91,26 +91,12 @@ export default function ProductDetailPage({ params }) {
         </div>
       </div>
 
-      <div className="mt-10 grid gap-6 md:grid-cols-[1.4fr_1fr]">
-        <section className="card min-w-0 p-5 sm:p-6">
-          <h2 className="font-display text-base font-semibold text-ink">Description</h2>
-          <p className="mt-3 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-ink-soft">
-            {product.description}
-          </p>
-        </section>
-
-        <section className="card min-w-0 p-5 sm:p-6">
-          <h2 className="font-display text-base font-semibold text-ink">Specifications</h2>
-          <dl className="mt-3 flex flex-col divide-y divide-border">
-            {Object.entries(product.specifications).map(([key, value]) => (
-              <div key={key} className="grid grid-cols-2 gap-2 py-2 text-sm">
-                <dt className="text-ink-faint">{key}</dt>
-                <dd className="min-w-0 break-words [overflow-wrap:anywhere] text-ink">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </div>
+      <section className="card mt-10 p-5 sm:p-6">
+        <h2 className="font-display text-base font-semibold text-ink">Description</h2>
+        <p className="mt-3 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-ink-soft">
+          {product.description}
+        </p>
+      </section>
 
       {reviews.length > 0 && (
         <section className="card mt-6 p-5 sm:p-6">
@@ -120,12 +106,12 @@ export default function ProductDetailPage({ params }) {
           <div className="mt-3 flex flex-col divide-y divide-border">
             {reviews.map((r) => (
               <div key={r.id} className="py-3 first:pt-0 last:pb-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-ink">{r.buyerName}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-ink">{r.buyerName}</span>
                   <RatingStars rating={r.rating} />
-                  <span className="ml-auto text-xs text-ink-faint">{formatDate(r.createdAt)}</span>
+                  <span className="ml-auto shrink-0 text-xs text-ink-faint">{formatDate(r.createdAt)}</span>
                 </div>
-                {r.comment && <p className="mt-1 text-sm text-ink-soft">{r.comment}</p>}
+                {r.comment && <p className="mt-1 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm text-ink-soft">{r.comment}</p>}
               </div>
             ))}
           </div>

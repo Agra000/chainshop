@@ -18,7 +18,26 @@ import { formatUSDT } from "@/lib/format";
 
 // Minimum lengths in characters (letters, numbers and symbols all count).
 const MIN_NAME_LENGTH = 5;
+const MAX_NAME_WORDS = 20;
 const MIN_DESCRIPTION_LENGTH = 10;
+
+function countWords(value) {
+  const trimmed = String(value ?? "").trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function limitWords(value, maxWords) {
+  const str = String(value ?? "");
+  const tokens = str.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length > maxWords) {
+    return tokens.slice(0, maxWords).join(" ");
+  }
+  // Once at the word limit, block trailing space so a 21st word cannot start
+  if (tokens.length === maxWords && /\s$/.test(str)) {
+    return str.trimEnd();
+  }
+  return str;
+}
 
 export const EMPTY_PRODUCT_FORM = {
   name: "",
@@ -208,9 +227,12 @@ export function ProductForm({
 
   function validate() {
     const next = {};
-    if (!form.name.trim()) next.name = "Product name is required.";
-    else if (form.name.trim().length < MIN_NAME_LENGTH)
+    const nameTrimmed = form.name.trim();
+    if (!nameTrimmed) next.name = "Product name is required.";
+    else if (nameTrimmed.length < MIN_NAME_LENGTH)
       next.name = `Product name must be at least ${MIN_NAME_LENGTH} characters.`;
+    else if (countWords(nameTrimmed) > MAX_NAME_WORDS)
+      next.name = `Product name cannot exceed ${MAX_NAME_WORDS} words.`;
     if (!form.category) next.category = "Pick a category.";
 
     const priceStr = String(form.price).trim();
@@ -267,13 +289,22 @@ export function ProductForm({
     <form onSubmit={handleSubmit} noValidate className="card flex flex-col gap-4 p-5 sm:p-6">
       {/* Product name */}
       <div>
-        <label className="mb-1 flex items-center gap-1.5 text-xs font-medium text-ink-soft">
-          <Package size={12} />
-          Product name
-        </label>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <label className="flex items-center gap-1.5 text-xs font-medium text-ink-soft">
+            <Package size={12} />
+            Product name
+          </label>
+          <span className="text-[11px] text-ink-faint">
+            {countWords(form.name)}/{MAX_NAME_WORDS} words
+          </span>
+        </div>
         <input
           value={form.name}
-          onChange={set("name")}
+          onChange={(e) => {
+            const limited = limitWords(e.target.value, MAX_NAME_WORDS);
+            setForm((f) => ({ ...f, name: limited }));
+            setErrors((err) => ({ ...err, name: undefined }));
+          }}
           placeholder="e.g. Nimbus X13 Smartphone 256GB"
           maxLength={120}
           className={`input-field ${errors.name ? "border-danger focus:border-danger" : ""}`}

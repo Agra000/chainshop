@@ -122,13 +122,13 @@ export default function AdminRefundDetailPage({ params }) {
         <h1 className="font-display text-xl font-semibold text-ink">
           Refund #{refund.attempt} · {order.code}
         </h1>
-        <p className="text-sm text-ink-faint">
+        <p className="break-words [overflow-wrap:anywhere] text-sm text-ink-faint">
           {order.buyerName} → {order.shopName} · requested {formatDate(toIsoDate(refund.createdAt))}
         </p>
       </div>
 
       <div className="grid gap-5 md:grid-cols-2 md:items-start">
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <section className="card p-5 sm:p-6">
             <h2 className="font-display text-base font-semibold text-ink">Buyer&apos;s request</h2>
             {refund.notDelivered && (
@@ -136,7 +136,7 @@ export default function AdminRefundDetailPage({ params }) {
                 Package not delivered 7 days after shipping. If approved, the refund is paid immediately (no return).
               </p>
             )}
-            <p className="mt-3 whitespace-pre-line text-sm text-ink">{refund.reason}</p>
+            <p className="mt-3 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm text-ink">{refund.reason}</p>
             {refund.photoUrl && (
               <a href={refund.photoUrl} target="_blank" rel="noreferrer" className="mt-3 block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -239,7 +239,7 @@ export default function AdminRefundDetailPage({ params }) {
           </section>
         </div>
 
-        <div className="flex flex-col gap-5">
+        <div className="flex min-w-0 flex-col gap-5">
           <InvoiceCard tx={order} />
           <RefundHistory refunds={order.refunds} max={order.maxRefundRequests} />
           <EscrowCard tx={order} viewer="admin" />

@@ -77,7 +77,6 @@ export default function SellerProductDetailPage() {
 
   const ratingCount = product.ratingCount ?? reviews.length;
   const outOfStock = product.stock <= 0;
-  const specs = Object.entries(product.specifications || {});
 
   async function handleDelete() {
     setDeleting(true);
@@ -178,30 +177,12 @@ export default function SellerProductDetailPage() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-5 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section className="card p-5 sm:p-6">
-          <h2 className="font-display text-base font-semibold text-ink">Description</h2>
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">
-            {product.description || "No description yet."}
-          </p>
-        </section>
-
-        <section className="card p-5 sm:p-6">
-          <h2 className="font-display text-base font-semibold text-ink">Specifications</h2>
-          {specs.length === 0 ? (
-            <p className="mt-2 text-sm text-ink-faint">No specifications.</p>
-          ) : (
-            <dl className="mt-3 flex flex-col divide-y divide-border">
-              {specs.map(([key, value]) => (
-                <div key={key} className="grid grid-cols-2 gap-2 py-2 text-sm">
-                  <dt className="text-ink-faint">{key}</dt>
-                  <dd className="text-ink">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </section>
-      </div>
+      <section className="card mt-6 p-5 sm:p-6">
+        <h2 className="font-display text-base font-semibold text-ink">Description</h2>
+        <p className="mt-2 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm leading-relaxed text-ink-soft">
+          {product.description || "No description yet."}
+        </p>
+      </section>
 
       <section className="card mt-5 p-5 sm:p-6">
         <h2 className="font-display text-base font-semibold text-ink">Ratings & reviews</h2>
@@ -241,15 +222,15 @@ export default function SellerProductDetailPage() {
               </div>
             </div>
 
-            <div className="flex flex-col divide-y divide-border">
+            <div className="flex min-w-0 flex-col divide-y divide-border">
               {reviews.map((r) => (
                 <div key={r.id} className="py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-ink">{r.buyerName || "Buyer"}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-ink">{r.buyerName || "Buyer"}</span>
                     <RatingStars rating={r.rating} />
-                    <span className="ml-auto text-xs text-ink-faint">{formatDate(r.createdAt)}</span>
+                    <span className="ml-auto shrink-0 text-xs text-ink-faint">{formatDate(r.createdAt)}</span>
                   </div>
-                  {r.comment && <p className="mt-1 text-sm text-ink-soft">{r.comment}</p>}
+                  {r.comment && <p className="mt-1 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm text-ink-soft">{r.comment}</p>}
                 </div>
               ))}
             </div>

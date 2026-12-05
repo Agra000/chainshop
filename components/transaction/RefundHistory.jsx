@@ -27,22 +27,22 @@ export function RefundHistory({ refunds, max = 3 }) {
       <ul className="mt-3 flex flex-col gap-3">
         {refunds.map((r) => (
           <li key={r.id} className="rounded-xl border border-border p-3 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-medium text-ink">
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 font-medium text-ink">
                 Attempt #{r.attempt}
                 {r.notDelivered && <span className="ml-1 text-ink-faint">· package not delivered</span>}
               </p>
-              <span className={`chip ${STATUS_STYLE[r.status] || "bg-paper text-ink-soft"}`}>
+              <span className={`chip shrink-0 whitespace-nowrap ${STATUS_STYLE[r.status] || "bg-paper text-ink-soft"}`}>
                 {STATUS_TEXT[r.status] || r.status}
               </span>
             </div>
-            <p className="mt-1.5 whitespace-pre-line text-ink-soft">{r.reason}</p>
+            <p className="mt-1.5 whitespace-pre-line break-words [overflow-wrap:anywhere] text-ink-soft">{r.reason}</p>
             {r.photoUrl && (
               <a href={r.photoUrl} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-seal hover:underline">
                 View photo evidence
               </a>
             )}
-            {r.adminNote && <p className="mt-1.5 text-ink">Admin: {r.adminNote}</p>}
+            {r.adminNote && <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-ink">Admin: {r.adminNote}</p>}
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-ink-faint">
               <span>{formatDate(r.createdAt)}</span>
               {r.requestTxHash && (
