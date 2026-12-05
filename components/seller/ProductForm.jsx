@@ -16,28 +16,10 @@ import {
 import { fetchCategories } from "@/data/categories";
 import { formatUSDT } from "@/lib/format";
 
-// Minimum lengths in characters (letters, numbers and symbols all count).
+// Minimum and maximum lengths in characters (letters, numbers and symbols all count).
 const MIN_NAME_LENGTH = 5;
-const MAX_NAME_WORDS = 20;
+const MAX_NAME_LENGTH = 20;
 const MIN_DESCRIPTION_LENGTH = 10;
-
-function countWords(value) {
-  const trimmed = String(value ?? "").trim();
-  return trimmed ? trimmed.split(/\s+/).length : 0;
-}
-
-function limitWords(value, maxWords) {
-  const str = String(value ?? "");
-  const tokens = str.trim().split(/\s+/).filter(Boolean);
-  if (tokens.length > maxWords) {
-    return tokens.slice(0, maxWords).join(" ");
-  }
-  // Once at the word limit, block trailing space so a 21st word cannot start
-  if (tokens.length === maxWords && /\s$/.test(str)) {
-    return str.trimEnd();
-  }
-  return str;
-}
 
 export const EMPTY_PRODUCT_FORM = {
   name: "",
@@ -231,8 +213,8 @@ export function ProductForm({
     if (!nameTrimmed) next.name = "Product name is required.";
     else if (nameTrimmed.length < MIN_NAME_LENGTH)
       next.name = `Product name must be at least ${MIN_NAME_LENGTH} characters.`;
-    else if (countWords(nameTrimmed) > MAX_NAME_WORDS)
-      next.name = `Product name cannot exceed ${MAX_NAME_WORDS} words.`;
+    else if (nameTrimmed.length > MAX_NAME_LENGTH)
+      next.name = `Product name cannot exceed ${MAX_NAME_LENGTH} characters.`;
     if (!form.category) next.category = "Pick a category.";
 
     const priceStr = String(form.price).trim();
@@ -295,18 +277,18 @@ export function ProductForm({
             Product name
           </label>
           <span className="text-[11px] text-ink-faint">
-            {countWords(form.name)}/{MAX_NAME_WORDS} words
+            {form.name.length}/{MAX_NAME_LENGTH} chars
           </span>
         </div>
         <input
           value={form.name}
           onChange={(e) => {
-            const limited = limitWords(e.target.value, MAX_NAME_WORDS);
+            const limited = e.target.value.slice(0, MAX_NAME_LENGTH);
             setForm((f) => ({ ...f, name: limited }));
             setErrors((err) => ({ ...err, name: undefined }));
           }}
-          placeholder="e.g. Nimbus X13 Smartphone 256GB"
-          maxLength={120}
+          placeholder="e.g. Nimbus X13 Phone"
+          maxLength={MAX_NAME_LENGTH}
           className={`input-field ${errors.name ? "border-danger focus:border-danger" : ""}`}
         />
         {errors.name && (
