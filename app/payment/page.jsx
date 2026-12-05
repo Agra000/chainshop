@@ -225,7 +225,7 @@ export default function PaymentPage() {
 
       <div className="grid gap-5 md:grid-cols-[1.3fr_1fr] md:items-start">
         {/* left: 1 order escrow per seller */}
-        <section className="flex flex-col gap-4">
+        <section className="flex min-w-0 flex-col gap-4">
           {previewError && (
             <div className="card flex items-start gap-2 p-5 text-sm text-danger">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
@@ -234,13 +234,13 @@ export default function PaymentPage() {
           )}
 
           {groups.map((g) => (
-            <div key={g.sellerId} className="card p-5 sm:p-6">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
-                  <Store size={16} className="text-ink-soft" />
-                  {g.shopName}
+            <div key={g.sellerId} className="card min-w-0 p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h2 className="flex min-w-0 flex-1 items-start gap-2 font-display text-base font-semibold text-ink">
+                  <Store size={16} className="mt-1 shrink-0 text-ink-soft" />
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">{g.shopName}</span>
                 </h2>
-                <span className="chip bg-paper text-ink-soft">1 escrow · 1 invoice</span>
+                <span className="chip shrink-0 whitespace-nowrap bg-paper text-ink-soft">1 escrow · 1 invoice</span>
               </div>
               <div className="mt-3 flex flex-col divide-y divide-border">
                 {g.items.map((item) => (
@@ -249,7 +249,7 @@ export default function PaymentPage() {
                       {item.image && <Image src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="line-clamp-2 text-sm text-ink">{item.name}</p>
+                      <p className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm text-ink">{item.name}</p>
                       <p className="mt-0.5 text-xs text-ink-faint">
                         {item.qty} × {formatUSDT(item.price)}
                       </p>
@@ -335,7 +335,7 @@ export default function PaymentPage() {
         </section>
 
         {/* right: totals, gas fee, wallet, pay button */}
-        <section className="card p-5 sm:p-6">
+        <section className="card min-w-0 p-5 sm:p-6">
           <h2 className="font-display text-base font-semibold text-ink">Price details</h2>
           <dl className="mt-3 flex flex-col gap-2.5 text-sm">
             <div className="flex items-center justify-between">

@@ -87,8 +87,8 @@ export function ProductCard({ product }) {
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <p className="line-clamp-2 min-h-[2.5rem] text-sm text-ink">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
+        <p className="line-clamp-2 min-h-[2.5rem] break-words [overflow-wrap:anywhere] text-sm text-ink">
           {product.name}
         </p>
         <p className="font-display text-base font-semibold text-navbar">

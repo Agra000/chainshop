@@ -56,7 +56,7 @@ export function CartItemRow({ item }) {
       <div className="min-w-0 flex-1">
         <Link
           href={`/product/${item.id}`}
-          className="line-clamp-2 text-sm text-ink transition-colors duration-150 hover:text-seal sm:text-[15px]"
+          className="line-clamp-2 break-words [overflow-wrap:anywhere] text-sm text-ink transition-colors duration-150 hover:text-seal sm:text-[15px]"
         >
           {item.name}
         </Link>

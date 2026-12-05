@@ -128,7 +128,7 @@ export default function SellerDashboardPage() {
       ) : (
       <div className="grid gap-5 md:grid-cols-[280px_1fr] md:items-start">
         {/* ── Shop identity card ── */}
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <section className="card overflow-hidden">
             {/* shop banner / image */}
             {shop.shopImage ? (
@@ -145,12 +145,12 @@ export default function SellerDashboardPage() {
             )}
 
             <div className="flex flex-col items-center gap-2.5 p-5 text-center">
-              <p className="font-display text-base font-semibold text-ink">
+              <p className="w-full break-words [overflow-wrap:anywhere] font-display text-base font-semibold text-ink">
                 {shop.shopName}
               </p>
 
               {shop.shopDescription && (
-                <p className="text-xs leading-relaxed text-ink-soft">
+                <p className="w-full break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-ink-soft">
                   {shop.shopDescription}
                 </p>
               )}
@@ -209,7 +209,7 @@ export default function SellerDashboardPage() {
         </div>
 
         {/* ── Stats + quick actions ── */}
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <div className="grid grid-cols-3 gap-3">
             {stats.map(({ label, value, icon: Icon, href, badge }) => {
               const content = (

@@ -107,7 +107,7 @@ export default function SellerProductDetailPage() {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs font-medium uppercase tracking-wide text-ink-faint">{product.category}</p>
@@ -117,7 +117,7 @@ export default function SellerProductDetailPage() {
                 {outOfStock ? "Out of stock" : "Active"}
               </span>
             </div>
-            <h1 className="mt-1 font-display text-2xl font-semibold text-ink">{product.name}</h1>
+            <h1 className="mt-1 break-words [overflow-wrap:anywhere] font-display text-2xl font-semibold text-ink">{product.name}</h1>
             <p className="mt-2 font-display text-2xl font-bold text-ink">{formatUSDT(product.price)}</p>
           </div>
 

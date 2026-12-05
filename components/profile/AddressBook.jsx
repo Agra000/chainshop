@@ -263,26 +263,26 @@ function AddressCard({ address, busy, onEdit, onDelete, onSetDefault }) {
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Home size={14} className="text-ink-soft" />
-        <span className="text-sm font-semibold text-ink">{address.label || "Address"}</span>
+        <Home size={14} className="shrink-0 text-ink-soft" />
+        <span className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-ink">{address.label || "Address"}</span>
         {address.isDefault && (
-          <span className="chip !py-0.5 border border-ledger/20 bg-ledger-soft text-ledger-dark">
+          <span className="chip shrink-0 whitespace-nowrap !py-0.5 border border-ledger/20 bg-ledger-soft text-ledger-dark">
             <Star size={11} className="fill-current" />
             Default
           </span>
         )}
       </div>
 
-      <p className="mt-2 flex items-center gap-1.5 text-sm text-ink">
-        <User size={13} className="text-ink-faint" />
-        {address.recipientName}
+      <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-ink">
+        <User size={13} className="shrink-0 text-ink-faint" />
+        <span className="min-w-0 break-words [overflow-wrap:anywhere]">{address.recipientName}</span>
         <span className="text-ink-faint">·</span>
-        <Phone size={13} className="text-ink-faint" />
+        <Phone size={13} className="shrink-0 text-ink-faint" />
         <span className="text-ink-soft">{address.phone}</span>
       </p>
       <p className="mt-1 flex items-start gap-1.5 text-sm text-ink-soft">
         <MapPin size={13} className="mt-0.5 shrink-0 text-ink-faint" />
-        <span>
+        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
           {address.fullAddress}, {address.city}
           {address.province ? `, ${address.province}` : ""}
           {address.postalCode ? ` ${address.postalCode}` : ""}

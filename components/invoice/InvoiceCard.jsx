@@ -41,12 +41,12 @@ export function InvoiceCard({ tx }) {
 
   return (
     <section className="card p-5 sm:p-6">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-base font-semibold text-ink">
-          <ReceiptText size={17} className="text-ink-soft" />
+          <ReceiptText size={17} className="shrink-0 text-ink-soft" />
           On-chain invoice
         </h2>
-        <span className="chip bg-ledger-soft text-ledger-dark">{tx.invoiceId}</span>
+        <span className="chip shrink-0 whitespace-nowrap bg-ledger-soft text-ledger-dark">{tx.invoiceId}</span>
       </div>
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
@@ -76,7 +76,7 @@ export function InvoiceCard({ tx }) {
         <tbody>
           {tx.items.map((it) => (
             <tr key={it.orderItemId} className="border-b border-border/60 last:border-0">
-              <td className="py-1.5 pr-2 text-ink">{it.name}</td>
+              <td className="py-1.5 pr-2 break-words [overflow-wrap:anywhere] text-ink">{it.name}</td>
               <td className="py-1.5 text-right text-ink">{it.qty}</td>
               <td className="py-1.5 text-right text-ink">{formatUSDT(it.price)}</td>
               <td className="py-1.5 text-right text-ink">{formatUSDT(it.lineTotal ?? it.qty * it.price)}</td>

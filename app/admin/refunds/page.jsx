@@ -86,17 +86,17 @@ export default function AdminRefundsPage() {
               href={`/admin/refunds/${r.id}`}
               className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium text-ink">{r.orderCode}</p>
-                  <p className="text-xs text-ink-faint">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-ink">{r.orderCode}</p>
+                  <p className="break-words [overflow-wrap:anywhere] text-xs text-ink-faint">
                     {r.buyerName} → {r.shopName} · attempt #{r.attempt}
                     {r.notDelivered ? " · not delivered" : ""}
                   </p>
                 </div>
-                <span className={`chip ${STATUS_STYLE[r.status] || "bg-paper text-ink-soft"}`}>{r.status}</span>
+                <span className={`chip shrink-0 whitespace-nowrap ${STATUS_STYLE[r.status] || "bg-paper text-ink-soft"}`}>{r.status}</span>
               </div>
-              <p className="line-clamp-2 text-xs text-ink-soft">{r.reason}</p>
+              <p className="line-clamp-2 break-words [overflow-wrap:anywhere] text-xs text-ink-soft">{r.reason}</p>
               <div className="flex items-center justify-between border-t border-border pt-2 text-xs">
                 <span className="text-ink-faint">{formatDate(toIsoDate(r.createdAt))}</span>
                 <span className="flex items-center gap-1 font-medium text-seal">

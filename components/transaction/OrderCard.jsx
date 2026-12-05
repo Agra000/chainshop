@@ -27,12 +27,12 @@ export function OrderCard({ tx, ctaLabel = "View details", href, footer }) {
 
   const body = (
     <>
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="text-xs text-ink-faint">{tx.code ?? tx.id}</p>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-ink-faint">{tx.code ?? tx.id}</p>
           <p className="text-xs text-ink-faint">{formatDate(tx.createdAt)}</p>
         </div>
-        <span className={`chip ${STATUS_STYLE[tx.stageIndex]}`}>{statusLabel}</span>
+        <span className={`chip shrink-0 whitespace-nowrap ${STATUS_STYLE[tx.stageIndex]}`}>{statusLabel}</span>
       </div>
 
       <div className="flex items-center gap-2">
@@ -50,14 +50,14 @@ export function OrderCard({ tx, ctaLabel = "View details", href, footer }) {
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-border pt-3">
-        <div>
+      <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="shrink-0">
           <p className="text-xs text-ink-faint">Total payment</p>
           <p className="font-display text-base font-semibold text-ink">{formatUSDT(tx.total)}</p>
         </div>
-        <span className="flex items-center gap-1 text-sm font-medium text-seal">
-          {ctaLabel}
-          <ChevronRight size={16} />
+        <span className="flex min-w-0 items-center gap-1 text-sm font-medium text-seal">
+          <span className="truncate">{ctaLabel}</span>
+          <ChevronRight size={16} className="shrink-0" />
         </span>
       </div>
     </>
