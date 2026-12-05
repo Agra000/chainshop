@@ -34,7 +34,7 @@ export default function PaymentPage() {
   // rincian per seller dari backend (harga barang, ongkir, estimasi gas dari smart contract)
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState("");
-  const [loadingPreview, setLoadingPreview] = useState(false);
+  const [loadingPreview, setLoadingPreview] = useState(true);
 
   // saldo wallet (Sepolia)
   const [wallet, setWallet] = useState(null);
@@ -67,7 +67,10 @@ export default function PaymentPage() {
   const selectionKey = selectedItems.map((it) => `${it.id}:${it.qty}`).join(",");
 
   useEffect(() => {
-    if (!user?.userId || selectedItems.length === 0) return;
+    if (!user?.userId || selectedItems.length === 0) {
+      setLoadingPreview(false);
+      return;
+    }
     let cancelled = false;
     setLoadingPreview(true);
     orderService
@@ -79,7 +82,7 @@ export default function PaymentPage() {
           setPreviewError("");
         } else {
           setPreview(null);
-          setPreviewError(res.message);
+          setPreviewError(res.message || "Failed to calculate the price.");
         }
       })
       .catch((error) => !cancelled && setPreviewError(getApiErrorMessage(error, "Failed to calculate the price.")))
@@ -198,6 +201,10 @@ export default function PaymentPage() {
     );
   }
 
+  if (user?.userId && !preview && (loadingPreview || !previewError)) {
+    return <PaymentSkeleton />;
+  }
+
   const canPay = !!addressId && !!preview && !loadingPreview && isOnchainConfigured();
 
   return (
@@ -215,7 +222,6 @@ export default function PaymentPage() {
       <div className="grid gap-5 md:grid-cols-[1.3fr_1fr] md:items-start">
         {/* left: 1 order escrow per seller */}
         <section className="flex flex-col gap-4">
-          {loadingPreview && !preview && <div className="card p-5 text-sm text-ink-faint">Calculating price & gas estimate…</div>}
           {previewError && (
             <div className="card flex items-start gap-2 p-5 text-sm text-danger">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />

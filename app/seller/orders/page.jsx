@@ -30,7 +30,15 @@ const FILTERS = [
 
 export default function SellerOrdersPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
+          <BackButton fallbackHref="/seller" />
+          <h1 className="mb-4 mt-1 font-display text-xl font-semibold text-ink">Order List</h1>
+          <ListSkeleton count={4} />
+        </div>
+      }
+    >
       <SellerOrders />
     </Suspense>
   );

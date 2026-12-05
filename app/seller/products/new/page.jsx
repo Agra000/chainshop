@@ -6,6 +6,7 @@ import { PackagePlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/context/ProductContext";
 import { BackButton } from "@/components/ui/BackButton";
+import { FormSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { ProductForm } from "@/components/seller/ProductForm";
 import { sellerservice } from "@/services/SellerService";
 import { getApiErrorMessage } from "@/lib/axios";
@@ -53,6 +54,22 @@ export default function AddProductPage() {
       if (image.uploaded) await deleteImage(user.userId, image.url);
       toast.error(getApiErrorMessage(error, "Failed to list product."));
     }
+  }
+
+  if (!hydrated) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-4 sm:px-6 lg:px-8">
+        <BackButton />
+        <div className="mb-4 mt-1 flex items-center gap-3">
+          <Skeleton className="h-10 w-10 !rounded-xl" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-3 w-56" />
+          </div>
+        </div>
+        <FormSkeleton fields={5} />
+      </div>
+    );
   }
 
   return (

@@ -15,14 +15,25 @@ export function CartItemRow({ item }) {
   const atMax = hasStock && item.qty >= item.stock;
   // "dec" | "inc" saat update qty ke backend sedang berjalan
   const [updating, setUpdating] = useState("");
+  const [removing, setRemoving] = useState(false);
 
   async function changeQty(dir) {
-    if (updating) return;
+    if (updating || removing) return;
     setUpdating(dir);
     try {
       await setQty(item.id, item.qty + (dir === "inc" ? 1 : -1));
     } finally {
       setUpdating("");
+    }
+  }
+
+  async function handleRemove() {
+    if (removing || updating) return;
+    setRemoving(true);
+    try {
+      await removeItem(item.id);
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -86,11 +97,12 @@ export function CartItemRow({ item }) {
         </div>
         <button
           type="button"
-          onClick={() => removeItem(item.id)}
-          className="flex items-center gap-1 text-xs text-ink-faint transition-colors duration-150 hover:text-danger"
+          onClick={handleRemove}
+          disabled={removing || !!updating}
+          className="flex items-center gap-1 text-xs text-ink-faint transition-colors duration-150 hover:text-danger disabled:cursor-wait disabled:opacity-60"
         >
-          <Trash2 size={13} />
-          Remove
+          {removing ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
+          {removing ? "Removing..." : "Remove"}
         </button>
       </div>
     </div>

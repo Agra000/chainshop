@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Coins, Droplets, ExternalLink, Fuel, Loader2, PlusCircle, Wallet } from "lucide-react";
 import { BackButton } from "@/components/ui/BackButton";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import {
   MUSDT_ADDRESS,
@@ -37,6 +38,7 @@ export default function FaucetPage() {
   const [account, setAccount] = useState("");
   const [info, setInfo] = useState(null);
   const [eth, setEth] = useState(null);
+  const [connecting, setConnecting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [lastTx, setLastTx] = useState("");
 
@@ -48,12 +50,16 @@ export default function FaucetPage() {
   }
 
   async function connect() {
+    if (connecting) return;
+    setConnecting(true);
     try {
       const { account: acc } = await getWallet();
       setAccount(acc);
       await load(acc);
     } catch (error) {
       toast.error(getChainErrorMessage(error, "Failed to connect MetaMask."));
+    } finally {
+      setConnecting(false);
     }
   }
 
@@ -92,7 +98,21 @@ export default function FaucetPage() {
 
   const cooldown = info?.nextFaucetAt && info.nextFaucetAt > Date.now();
 
-  if (!hydrated || !isLoggedIn) return null;
+  if (!hydrated) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-4 sm:px-6 lg:px-8">
+        <BackButton />
+        <Skeleton className="mb-2 mt-2 h-6 w-40" />
+        <Skeleton className="mb-5 h-4 w-full" />
+        <div className="card flex flex-col gap-3 p-5 sm:p-6">
+          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-10 w-full !rounded-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!isLoggedIn) return null;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-4 sm:px-6 lg:px-8">
@@ -110,9 +130,9 @@ export default function FaucetPage() {
       ) : (
         <section className="card p-5 sm:p-6">
           {!account ? (
-            <button type="button" onClick={connect} className="btn-primary w-full">
-              <Wallet size={17} />
-              Connect MetaMask
+            <button type="button" onClick={connect} disabled={connecting} className="btn-primary w-full">
+              {connecting ? <Loader2 size={17} className="animate-spin" /> : <Wallet size={17} />}
+              {connecting ? "Connecting..." : "Connect MetaMask"}
             </button>
           ) : (
             <>
