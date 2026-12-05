@@ -40,7 +40,7 @@ function AuthQueryListener() {
 }
 
 export function TopNavbar() {
-  const { isLoggedIn, authMode, openAuth, closeAuth, loginWithWallet } = useAuth();
+  const { isLoggedIn, hydrated, authMode, openAuth, closeAuth, loginWithWallet } = useAuth();
   const [connecting, setConnecting] = useState(false);
 
   // tombol Connect Wallet di navbar: langsung buka MetaMask, tanpa modal
@@ -105,7 +105,16 @@ export function TopNavbar() {
             )}
           </Link>
 
-          {isLoggedIn ? (
+          {!hydrated ? (
+            <div
+              role="status"
+              aria-label="Loading account"
+              className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5"
+            >
+              <span className="h-8 w-8 animate-pulse rounded-full bg-white/25" />
+              <span className="hidden h-3.5 w-20 animate-pulse rounded-full bg-white/25 sm:inline-block" />
+            </div>
+          ) : isLoggedIn ? (
             <UserMenu />
           ) : (
             <button
