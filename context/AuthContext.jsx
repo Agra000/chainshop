@@ -205,7 +205,7 @@ export function AuthProvider({ children }) {
   // 2. Fungsi Login Berbasis MetaMask Wallet
   async function loginWithWallet() {
     if (typeof window.ethereum === "undefined") {
-      toast.warning("Silakan install ekstensi MetaMask di browser Anda!");
+      toast.error("MetaMask tidak terdeteksi. Silakan install ekstensi MetaMask di browser Anda terlebih dahulu.");
       return;
     }
 

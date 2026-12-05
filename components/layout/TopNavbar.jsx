@@ -1,9 +1,9 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ShoppingCart } from "lucide-react";
+import { ShoppingCart, Wallet, Loader2 } from "lucide-react";
 import { Logo } from "./Logo";
 import { SearchBar } from "./SearchBar";
 import { CategoryBar, CategoryBarFallback } from "./CategoryBar";
@@ -40,7 +40,21 @@ function AuthQueryListener() {
 }
 
 export function TopNavbar() {
-  const { isLoggedIn, authMode, openAuth, closeAuth } = useAuth();
+  const { isLoggedIn, authMode, openAuth, closeAuth, loginWithWallet } = useAuth();
+  const [connecting, setConnecting] = useState(false);
+
+  // tombol Connect Wallet di navbar: langsung buka MetaMask, tanpa modal
+  async function handleConnectWallet() {
+    if (connecting) return;
+    setConnecting(true);
+    try {
+      await loginWithWallet();
+    } catch (error) {
+      // pesan error sudah ditampilkan di AuthContext
+    } finally {
+      setConnecting(false);
+    }
+  }
   const { totalCount, bump } = useCart();
   const pathname = usePathname();
   const isHomepage = pathname === "/";
@@ -94,45 +108,19 @@ export function TopNavbar() {
           {isLoggedIn ? (
             <UserMenu />
           ) : (
-            <div className="hidden items-center gap-1.5 sm:flex">
-              <button
-                type="button"
-                onClick={() => openAuth("signup")}
-                className="btn-ghost !text-white hover:!bg-white/15 hover:!text-white"
-              >
-                Sign up
-              </button>
-              <button
-                type="button"
-                onClick={() => openAuth("login")}
-                className="btn-secondary !border-white/40 !bg-white/10 !text-white hover:!border-white/60 hover:!bg-white/20"
-              >
-                Log in
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleConnectWallet}
+              disabled={connecting}
+              aria-label="Connect wallet"
+              className="btn-secondary !border-white/40 !bg-white/10 !px-2.5 !text-white hover:!border-white/60 hover:!bg-white/20 sm:!px-4"
+            >
+              {connecting ? <Loader2 size={16} className="animate-spin" /> : <Wallet size={16} />}
+              <span className="hidden sm:inline">{connecting ? "Connecting..." : "Connect Wallet"}</span>
+            </button>
           )}
         </div>
       </div>
-
-      {/* mobile-only auth row, since the top row hides text labels below sm */}
-      {!isLoggedIn && (
-        <div className="flex items-center gap-1.5 border-t border-white/15 px-4 py-2 sm:hidden">
-          <button
-            type="button"
-            onClick={() => openAuth("signup")}
-            className="btn-ghost !px-3 text-xs !text-white hover:!bg-white/15 hover:!text-white"
-          >
-            Sign up
-          </button>
-          <button
-            type="button"
-            onClick={() => openAuth("login")}
-            className="btn-secondary !px-3 !py-1.5 text-xs !border-white/40 !bg-white/10 !text-white hover:!border-white/60 hover:!bg-white/20"
-          >
-            Log in
-          </button>
-        </div>
-      )}
 
       {/* bottom row: category menu, floated as a white card straddling the
           red header and the page below it — homepage only, like a typical
@@ -149,7 +137,7 @@ export function TopNavbar() {
         </div>
       )}
 
-      <AuthModal open={authMode !== null} mode={authMode} onClose={closeAuth} />
+      <AuthModal open={authMode !== null} onClose={closeAuth} />
       <Suspense fallback={null}>
         <AuthQueryListener />
       </Suspense>
