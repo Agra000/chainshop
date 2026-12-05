@@ -102,7 +102,7 @@ export function CartProvider({ children }) {
 
     // jangan proses produk yang stoknya habis
     if (typeof product.stock === "number" && product.stock <= 0) {
-      toast.warning("Stok produk ini sudah habis.");
+      toast.warning("This product is out of stock.");
       return false;
     }
 
@@ -131,7 +131,7 @@ export function CartProvider({ children }) {
       setBump((b) => b + 1);
       return true;
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Gagal menambahkan ke cart."));
+      toast.error(getApiErrorMessage(error, "Failed to add to cart."));
       return false;
     }
   }
@@ -225,7 +225,7 @@ export function CartProvider({ children }) {
   async function buyNow(product, qty = 1) {
     if (!requireLogin("Log in dulu untuk membeli produk ini.")) return false;
     if (typeof product.stock === "number" && product.stock <= 0) {
-      toast.warning("Stok produk ini sudah habis.");
+      toast.warning("This product is out of stock.");
       return false;
     }
 
@@ -242,7 +242,7 @@ export function CartProvider({ children }) {
         line = fresh.find((it) => it.id === product.id);
       }
       if (!line) {
-        toast.error("Gagal menyiapkan pembelian, coba lagi.");
+        toast.error("Failed to prepare purchase, please try again.");
         return false;
       }
 
@@ -268,7 +268,7 @@ export function CartProvider({ children }) {
       const latest = await loadCart();
       return latest.some((it) => it.id === product.id && it.selected);
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Gagal memproses Buy now."));
+      toast.error(getApiErrorMessage(error, "Failed to process Buy now."));
       return false;
     }
   }

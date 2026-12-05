@@ -64,9 +64,9 @@ export function CartItemRow({ item }) {
           {formatUSDT(item.price)}
         </p>
         {outOfStock ? (
-          <p className="mt-0.5 text-xs font-medium text-danger">Stok habis</p>
+          <p className="mt-0.5 text-xs font-medium text-danger">Out of stock</p>
         ) : atMax ? (
-          <p className="mt-0.5 text-xs text-ink-faint">Maks. {item.stock} (stok tersisa)</p>
+          <p className="mt-0.5 text-xs text-ink-faint">Max. {item.stock} (remaining stock)</p>
         ) : null}
       </div>
 

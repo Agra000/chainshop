@@ -140,7 +140,7 @@ export default function PaymentPage() {
 
   async function handleConfirm() {
     if (!addressId) {
-      toast.warning("Tambahkan alamat pengiriman terlebih dahulu.");
+      toast.warning("Please add a shipping address first.");
       setModalOpen(false);
       return;
     }
@@ -219,7 +219,7 @@ export default function PaymentPage() {
       {!isOnchainConfigured() && (
         <div className="mb-4 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          Smart contract escrow belum dikonfigurasi. Isi NEXT_PUBLIC_ESCROW_ADDRESS dan NEXT_PUBLIC_MUSDT_ADDRESS di .env.local.
+          Escrow smart contract is not configured. Set NEXT_PUBLIC_ESCROW_ADDRESS and NEXT_PUBLIC_MUSDT_ADDRESS in .env.local.
         </div>
       )}
 

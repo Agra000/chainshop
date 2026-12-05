@@ -68,7 +68,7 @@ export default function ProfilePage() {
     }).catch(() => null);
     setSaving(false);
     if (!res?.status) return;
-    toast.success("Profil berhasil disimpan.");
+    toast.success("Profile saved successfully.");
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1800);
   }
@@ -76,7 +76,7 @@ export default function ProfilePage() {
   function handleCopy() {
     navigator.clipboard?.writeText(user.walletAddress).then(() => {
       setCopied(true);
-      toast.success("Alamat wallet disalin.", { duration: 2000 });
+      toast.success("Wallet address copied.", { duration: 2000 });
       window.setTimeout(() => setCopied(false), 1500);
     });
   }

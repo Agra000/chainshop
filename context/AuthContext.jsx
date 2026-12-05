@@ -195,7 +195,7 @@ export function AuthProvider({ children }) {
       return res;
     } catch (error) {
       console.error("Email login error:", error);
-      toast.error(getApiErrorMessage(error, "Gagal melakukan login."));
+      toast.error(getApiErrorMessage(error, "Failed to log in."));
       throw error;
     } finally {
       setIsLoading(false);
@@ -205,7 +205,7 @@ export function AuthProvider({ children }) {
   // 2. Fungsi Login Berbasis MetaMask Wallet
   async function loginWithWallet() {
     if (typeof window.ethereum === "undefined") {
-      toast.error("MetaMask tidak terdeteksi. Silakan install ekstensi MetaMask di browser Anda terlebih dahulu.");
+      toast.error("MetaMask not detected. Please install the MetaMask browser extension first.");
       return;
     }
 
@@ -232,7 +232,7 @@ export function AuthProvider({ children }) {
       return res;
     } catch (error) {
       console.error("Wallet login error:", error);
-      toast.error(getApiErrorMessage(error, "Gagal menghubungkan wallet."));
+      toast.error(getApiErrorMessage(error, "Failed to connect wallet."));
       throw error;
     } finally {
       setIsLoading(false);
@@ -256,7 +256,7 @@ export function AuthProvider({ children }) {
       await getUserInfo();
       return res;
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Gagal menyimpan profile."));
+      toast.error(getApiErrorMessage(error, "Failed to save profile."));
       throw error;
     }
   }

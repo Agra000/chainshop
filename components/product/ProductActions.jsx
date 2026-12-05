@@ -50,9 +50,9 @@ export function ProductActions({ product }) {
         <div className="flex items-center gap-3 rounded-xl border border-danger/20 bg-danger-soft px-4 py-3">
           <PackageX size={18} className="shrink-0 text-danger" />
           <div>
-            <p className="text-sm font-semibold text-danger-dark">Stok habis</p>
+            <p className="text-sm font-semibold text-danger-dark">Out of stock</p>
             <p className="text-xs text-ink-soft">
-              Produk ini sedang tidak tersedia. Coba cek lagi nanti.
+              This product is currently unavailable. Please check back later.
             </p>
           </div>
         </div>
@@ -101,7 +101,7 @@ export function ProductActions({ product }) {
         <span
           className={`text-xs ${stock <= 5 ? "font-medium text-seal" : "text-ink-faint"}`}
         >
-          {stock <= 5 ? `Sisa ${stock} lagi!` : `${stock} available`}
+          {stock <= 5 ? `Only ${stock} left!` : `${stock} available`}
         </span>
       </div>
 

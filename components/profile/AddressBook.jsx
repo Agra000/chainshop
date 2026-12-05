@@ -30,22 +30,22 @@ const EMPTY_FORM = {
   isDefault: false,
 };
 
-const LABEL_PRESETS = ["Rumah", "Kantor", "Kos", "Apartemen"];
+const LABEL_PRESETS = ["Home", "Office", "Dorm", "Apartment"];
 
 function validate(form) {
   const errors = {};
-  if (!form.label.trim()) errors.label = "Label alamat wajib diisi.";
-  if (!form.recipientName.trim()) errors.recipientName = "Nama penerima wajib diisi.";
+  if (!form.label.trim()) errors.label = "Address label is required.";
+  if (!form.recipientName.trim()) errors.recipientName = "Recipient name is required.";
   const phoneDigits = form.phone.replace(/[^\d]/g, "");
-  if (!phoneDigits) errors.phone = "Nomor telepon wajib diisi.";
+  if (!phoneDigits) errors.phone = "Phone number is required.";
   else if (phoneDigits.length < 9 || phoneDigits.length > 15)
-    errors.phone = "Nomor telepon harus 9–15 digit.";
+    errors.phone = "Phone number must be 9–15 digits.";
   if (form.fullAddress.trim().length < 10)
-    errors.fullAddress = "Tulis alamat lengkap (min. 10 karakter).";
-  if (!form.city.trim()) errors.city = "Kota wajib diisi.";
-  if (!form.province.trim()) errors.province = "Provinsi wajib diisi.";
+    errors.fullAddress = "Enter full address (min. 10 characters).";
+  if (!form.city.trim()) errors.city = "City is required.";
+  if (!form.province.trim()) errors.province = "Province is required.";
   if (form.postalCode && !/^\d{5}$/.test(form.postalCode.trim()))
-    errors.postalCode = "Kode pos harus 5 digit angka.";
+    errors.postalCode = "Postal code must be 5 digits.";
   return errors;
 }
 
@@ -85,7 +85,7 @@ function AddressForm({ initial, saving, onCancel, onSubmit, isFirst }) {
     const next = validate(form);
     setErrors(next);
     if (Object.keys(next).length > 0) {
-      toast.warning("Periksa lagi data alamat yang belum valid.");
+      toast.warning("Please check the highlighted address fields.");
       return;
     }
     onSubmit({
@@ -112,12 +112,12 @@ function AddressForm({ initial, saving, onCancel, onSubmit, isFirst }) {
     >
       <div className="mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-ink">
-          {form.id ? "Edit alamat" : "Tambah alamat baru"}
+          {form.id ? "Edit address" : "Add new address"}
         </p>
         <button
           type="button"
           onClick={onCancel}
-          aria-label="Batal"
+          aria-label="Cancel"
           className="icon-btn !h-8 !w-8"
         >
           <X size={16} />
@@ -125,11 +125,11 @@ function AddressForm({ initial, saving, onCancel, onSubmit, isFirst }) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Label alamat" error={errors.label} className="sm:col-span-2">
+        <Field label="Address label" error={errors.label} className="sm:col-span-2">
           <input
             value={form.label}
             onChange={set("label")}
-            placeholder="mis. Rumah, Kantor"
+            placeholder="e.g. Home, Office"
             className={`input-field ${err("label")}`}
           />
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -153,17 +153,17 @@ function AddressForm({ initial, saving, onCancel, onSubmit, isFirst }) {
           </div>
         </Field>
 
-        <Field label="Nama penerima" error={errors.recipientName}>
+        <Field label="Recipient name" error={errors.recipientName}>
           <input
             value={form.recipientName}
             onChange={set("recipientName")}
-            placeholder="Nama lengkap penerima"
+            placeholder="Recipient's full name"
             autoComplete="name"
             className={`input-field ${err("recipientName")}`}
           />
         </Field>
 
-        <Field label="Nomor telepon" error={errors.phone}>
+        <Field label="Phone number" error={errors.phone}>
           <input
             type="tel"
             inputMode="tel"
@@ -175,38 +175,38 @@ function AddressForm({ initial, saving, onCancel, onSubmit, isFirst }) {
           />
         </Field>
 
-        <Field label="Alamat lengkap" error={errors.fullAddress} className="sm:col-span-2">
+        <Field label="Full address" error={errors.fullAddress} className="sm:col-span-2">
           <textarea
             value={form.fullAddress}
             onChange={set("fullAddress")}
             rows={3}
-            placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, patokan"
+            placeholder="Street name, house number, district, landmark"
             autoComplete="street-address"
             className={`input-field resize-none ${err("fullAddress")}`}
           />
         </Field>
 
-        <Field label="Kota / Kabupaten" error={errors.city}>
+        <Field label="City / Regency" error={errors.city}>
           <input
             value={form.city}
             onChange={set("city")}
-            placeholder="mis. Jakarta Selatan"
+            placeholder="e.g. Jakarta Selatan"
             autoComplete="address-level2"
             className={`input-field ${err("city")}`}
           />
         </Field>
 
-        <Field label="Provinsi" error={errors.province}>
+        <Field label="Province" error={errors.province}>
           <input
             value={form.province}
             onChange={set("province")}
-            placeholder="mis. DKI Jakarta"
+            placeholder="e.g. DKI Jakarta"
             autoComplete="address-level1"
             className={`input-field ${err("province")}`}
           />
         </Field>
 
-        <Field label="Kode pos (opsional)" error={errors.postalCode}>
+        <Field label="Postal code (optional)" error={errors.postalCode}>
           <input
             type="text"
             inputMode="numeric"
@@ -236,17 +236,17 @@ function AddressForm({ initial, saving, onCancel, onSubmit, isFirst }) {
             disabled={isFirst}
             className="h-4 w-4 accent-ledger"
           />
-          Jadikan alamat utama
+          Set as default address
         </label>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button type="submit" disabled={saving} className="btn-primary">
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-          {saving ? "Menyimpan…" : "Simpan alamat"}
+          {saving ? "Saving…" : "Save address"}
         </button>
         <button type="button" onClick={onCancel} disabled={saving} className="btn-ghost">
-          Batal
+          Cancel
         </button>
       </div>
     </form>
@@ -264,11 +264,11 @@ function AddressCard({ address, busy, onEdit, onDelete, onSetDefault }) {
     >
       <div className="flex flex-wrap items-center gap-2">
         <Home size={14} className="text-ink-soft" />
-        <span className="text-sm font-semibold text-ink">{address.label || "Alamat"}</span>
+        <span className="text-sm font-semibold text-ink">{address.label || "Address"}</span>
         {address.isDefault && (
           <span className="chip !py-0.5 border border-ledger/20 bg-ledger-soft text-ledger-dark">
             <Star size={11} className="fill-current" />
-            Utama
+            Default
           </span>
         )}
       </div>
@@ -292,7 +292,7 @@ function AddressCard({ address, busy, onEdit, onDelete, onSetDefault }) {
       <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
         {confirmDelete ? (
           <>
-            <span className="mr-1 text-xs text-ink-soft">Hapus alamat ini?</span>
+            <span className="mr-1 text-xs text-ink-soft">Delete this address?</span>
             <button
               type="button"
               onClick={() => onDelete(address)}
@@ -300,7 +300,7 @@ function AddressCard({ address, busy, onEdit, onDelete, onSetDefault }) {
               className="btn-danger-ghost !px-3 !py-1.5 !text-xs"
             >
               {busy ? <Loader2 size={13} className="animate-spin" /> : <Trash2 size={13} />}
-              Ya, hapus
+              Yes, delete
             </button>
             <button
               type="button"
@@ -308,7 +308,7 @@ function AddressCard({ address, busy, onEdit, onDelete, onSetDefault }) {
               disabled={busy}
               className="btn-ghost !px-3 !py-1.5 !text-xs"
             >
-              Batal
+              Cancel
             </button>
           </>
         ) : (
@@ -330,7 +330,7 @@ function AddressCard({ address, busy, onEdit, onDelete, onSetDefault }) {
                 className="btn-ghost !px-3 !py-1.5 !text-xs"
               >
                 {busy ? <Loader2 size={13} className="animate-spin" /> : <Star size={13} />}
-                Jadikan utama
+                Set as default
               </button>
             )}
             <button
@@ -340,7 +340,7 @@ function AddressCard({ address, busy, onEdit, onDelete, onSetDefault }) {
               className="btn-danger-ghost ml-auto !px-3 !py-1.5 !text-xs"
             >
               <Trash2 size={13} />
-              Hapus
+              Delete
             </button>
           </>
         )}
@@ -368,7 +368,7 @@ export function AddressBook({ userId }) {
       // alamat utama selalu di paling atas
       setAddresses([...data].sort((a, b) => Number(b.isDefault) - Number(a.isDefault)));
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Gagal memuat daftar alamat."));
+      toast.error(getApiErrorMessage(error, "Failed to load addresses."));
     } finally {
       setLoading(false);
     }
@@ -384,14 +384,14 @@ export function AddressBook({ userId }) {
     try {
       const res = await addressService.UpsertAddress(userId, data);
       if (!res.status) {
-        toast.error(res.message || "Gagal menyimpan alamat.");
+        toast.error(res.message || "Failed to save address.");
         return;
       }
-      toast.success(data.id ? "Alamat berhasil diperbarui." : "Alamat baru berhasil ditambahkan.");
+      toast.success(data.id ? "Address updated successfully." : "New address added successfully.");
       setEditing(null);
       await load();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Gagal menyimpan alamat."));
+      toast.error(getApiErrorMessage(error, "Failed to save address."));
     } finally {
       setSaving(false);
     }
@@ -402,13 +402,13 @@ export function AddressBook({ userId }) {
     try {
       const res = await addressService.SetDefaultAddress(userId, address.id);
       if (!res.status) {
-        toast.error(res.message || "Gagal mengubah alamat utama.");
+        toast.error(res.message || "Failed to update default address.");
         return;
       }
-      toast.success(`"${address.label}" sekarang jadi alamat utama.`);
+      toast.success(`"${address.label}" is now your default address.`);
       await load();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Gagal mengubah alamat utama."));
+      toast.error(getApiErrorMessage(error, "Failed to update default address."));
     } finally {
       setBusyId("");
     }
@@ -419,14 +419,14 @@ export function AddressBook({ userId }) {
     try {
       const res = await addressService.DeleteAddress(userId, address.id);
       if (!res.status) {
-        toast.error(res.message || "Gagal menghapus alamat.");
+        toast.error(res.message || "Failed to delete address.");
         return;
       }
-      toast.success("Alamat berhasil dihapus.");
+      toast.success("Address deleted successfully.");
       if (editing?.id === address.id) setEditing(null);
       await load();
     } catch (error) {
-      toast.error(getApiErrorMessage(error, "Gagal menghapus alamat."));
+      toast.error(getApiErrorMessage(error, "Failed to delete address."));
     } finally {
       setBusyId("");
     }
@@ -438,10 +438,10 @@ export function AddressBook({ userId }) {
         <div>
           <h2 className="flex items-center gap-1.5 font-display text-base font-semibold text-ink">
             <MapPin size={17} className="text-ink-soft" />
-            Alamat pengiriman
+            Shipping addresses
           </h2>
           <p className="mt-1 text-sm text-ink-soft">
-            Alamat utama otomatis dipilih saat checkout.
+            Your default address is automatically selected at checkout.
           </p>
         </div>
         {!editing && !loading && (
@@ -451,7 +451,7 @@ export function AddressBook({ userId }) {
             className="btn-secondary !px-4 !py-2"
           >
             <Plus size={16} />
-            Tambah alamat
+            Add address
           </button>
         )}
       </div>
@@ -475,9 +475,9 @@ export function AddressBook({ userId }) {
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-paper text-ink-soft">
               <MapPin size={20} />
             </span>
-            <p className="text-sm font-medium text-ink">Belum ada alamat tersimpan</p>
+            <p className="text-sm font-medium text-ink">No saved addresses yet</p>
             <p className="max-w-xs text-xs text-ink-faint">
-              Tambahkan alamat supaya checkout berikutnya lebih cepat.
+              Add an address to make your next checkout faster.
             </p>
             <button
               type="button"
@@ -485,7 +485,7 @@ export function AddressBook({ userId }) {
               className="btn-primary mt-2 !px-4 !py-2"
             >
               <Plus size={16} />
-              Tambah alamat
+              Add address
             </button>
           </div>
         ) : (

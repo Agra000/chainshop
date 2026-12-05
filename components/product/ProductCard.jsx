@@ -53,7 +53,7 @@ export function ProductCard({ product }) {
         />
         {outOfStock && (
           <span className="absolute left-2 top-2 rounded-full bg-ink/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-white backdrop-blur-sm">
-            Stok habis
+            Out of stock
           </span>
         )}
         <button
@@ -66,7 +66,7 @@ export function ProductCard({ product }) {
               ? `${product.name} is out of stock`
               : `Add ${product.name} to cart`
           }
-          title={outOfStock ? "Stok habis" : undefined}
+          title={outOfStock ? "Out of stock" : undefined}
           className={`absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full shadow-md transition-all duration-200 ease-out active:scale-90 disabled:cursor-not-allowed disabled:bg-border disabled:text-ink-faint disabled:shadow-none disabled:active:scale-100 ${
             adding
               ? "cursor-wait bg-navbar text-white"

@@ -107,7 +107,7 @@ export function SellerDashboardSkeleton() {
 export function ProductDetailSkeleton() {
   return (
     <div role="status" aria-label="Loading product" className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-      <SrOnly>Memuat produk…</SrOnly>
+      <SrOnly>Loading product…</SrOnly>
       <Skeleton className="h-8 w-20 !rounded-full" />
 
       <div className="mt-2 grid gap-8 md:grid-cols-2">
@@ -167,7 +167,7 @@ export function ProductDetailSkeleton() {
 export function OrderListPageSkeleton({ withStats = false, count = 3 }) {
   return (
     <div role="status" aria-label="Loading orders" className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
-      <SrOnly>Memuat pesanan…</SrOnly>
+      <SrOnly>Loading orders…</SrOnly>
       <PageHeaderSkeleton titleWidth="w-48" />
       {withStats && (
         <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-sm">
@@ -208,7 +208,7 @@ export function OrderListPageSkeleton({ withStats = false, count = 3 }) {
 export function OrderDetailSkeleton() {
   return (
     <div role="status" aria-label="Loading order" className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
-      <SrOnly>Memuat detail pesanan…</SrOnly>
+      <SrOnly>Loading order details…</SrOnly>
       <PageHeaderSkeleton titleWidth="w-56" />
       <div className="grid gap-5 md:grid-cols-[1.3fr_1fr] md:items-start">
         <div className="card flex flex-col gap-4 p-5 sm:p-6">
@@ -252,7 +252,7 @@ export function OrderDetailSkeleton() {
 export function CartSkeleton({ count = 3 }) {
   return (
     <div role="status" aria-label="Loading cart" className="card p-4 sm:p-5">
-      <SrOnly>Memuat keranjang…</SrOnly>
+      <SrOnly>Loading cart…</SrOnly>
       <div className="flex items-center gap-3 border-b border-border pb-3">
         <Skeleton className="h-[18px] w-[18px] !rounded" />
         <Skeleton className="h-4 w-28" />
@@ -279,7 +279,7 @@ export function CartSkeleton({ count = 3 }) {
 export function PaymentSkeleton() {
   return (
     <div role="status" aria-label="Loading payment" className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
-      <SrOnly>Memuat pembayaran…</SrOnly>
+      <SrOnly>Loading payment…</SrOnly>
       <PageHeaderSkeleton titleWidth="w-32" />
       <div className="grid gap-5 md:grid-cols-[1.3fr_1fr] md:items-start">
         <div className="card flex flex-col gap-3 p-5 sm:p-6">
@@ -319,7 +319,7 @@ export function PaymentSkeleton() {
 export function ProfileSkeleton() {
   return (
     <div role="status" aria-label="Loading profile" className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
-      <SrOnly>Memuat profil…</SrOnly>
+      <SrOnly>Loading profile…</SrOnly>
       <PageHeaderSkeleton titleWidth="w-24" />
       <div className="grid gap-5 md:grid-cols-[260px_1fr] md:items-start">
         <div className="card flex flex-col items-center gap-3 p-6">
