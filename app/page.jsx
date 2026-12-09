@@ -30,7 +30,7 @@ export default function HomePage({ searchParams }) {
   const heading = query ? `Results for "${query}"` : getCategoryLabel(category);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-6 pt-8 sm:px-6 sm:pt-10 lg:px-8">
       <PromoBanner />
 
       <div>
