@@ -150,17 +150,17 @@ function BannerCarousel({ products }) {
             type="button"
             onClick={prev}
             aria-label="Previous slide"
-            className="absolute left-3 top-1/2 h-9 w-9 -translate-y-1/2 items-center justify-center hidden rounded-full bg-white/80 text-ink shadow-md backdrop-blur-sm transition-opacity hover:bg-white sm:flex sm:opacity-0 sm:group-hover/banner:opacity-100"
+            className="absolute left-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-ink shadow-md backdrop-blur-sm transition-opacity hover:bg-white sm:h-9 sm:w-9 lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover/banner:opacity-100 sm:left-3"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
           </button>
           <button
             type="button"
             onClick={next}
             aria-label="Next slide"
-            className="absolute right-3 top-1/2 h-9 w-9 -translate-y-1/2 items-center justify-center hidden rounded-full bg-white/80 text-ink shadow-md backdrop-blur-sm transition-opacity hover:bg-white sm:flex sm:opacity-0 sm:group-hover/banner:opacity-100"
+            className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/80 text-ink shadow-md backdrop-blur-sm transition-opacity hover:bg-white sm:h-9 sm:w-9 lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover/banner:opacity-100 sm:right-3"
           >
-            <ChevronRight size={18} />
+            <ChevronRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
           </button>
 
           <div className="absolute bottom-3 right-4 flex gap-1.5 rounded-full bg-ink/25 px-2 py-1.5 backdrop-blur-sm sm:bottom-4 sm:right-6">
@@ -284,7 +284,7 @@ function BannerSlide({ product, rank, active }) {
       </div>
 
       {/* info produk */}
-      <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-center gap-1.5 px-4 sm:gap-2.5 sm:px-16">
+      <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-center gap-1.5 pl-11 pr-2 sm:gap-2.5 sm:px-16">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-seal px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow sm:px-2.5 sm:py-1 sm:text-[11px]">
             <Sparkles size={11} strokeWidth={2.5} />
