@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { AlertTriangle, Droplets, Fuel, Info, Loader2, MapPin, PackageOpen, ShieldCheck, Store, Truck, Wallet } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -21,10 +21,29 @@ import { toast } from "@/lib/toast";
 import { PaymentSkeleton } from "@/components/ui/Skeleton";
 
 export default function PaymentPage() {
+  return (
+    <Suspense fallback={<PaymentSkeleton />}>
+      <PaymentContent />
+    </Suspense>
+  );
+}
+
+function PaymentContent() {
   const router = useRouter();
-  const { user, isLoggedIn } = useAuth();
-  const { selectedItems, checkoutSelected, hydrated } = useCart();
+  const searchParams = useSearchParams();
+  const { user, isLoggedIn, hydrated: authHydrated } = useAuth();
+  const { selectedItems, checkoutSelected, refreshCart, hydrated: cartHydrated } = useCart();
   const { createTransaction } = useTransactions();
+
+  // mode direct Buy Now: /payment?productId=<id>&qty=<qty> (tanpa menyentuh cart)
+  const buyNowProductId = searchParams.get("productId")?.trim() || "";
+  const rawQtyParam = searchParams.get("qty");
+  const parsedQty = rawQtyParam == null || rawQtyParam === "" ? 1 : Number(rawQtyParam);
+  const isBuyNow = Boolean(buyNowProductId);
+  const buyNowQtyValid = Number.isInteger(parsedQty) && parsedQty >= 1;
+  const buyNowQty = buyNowQtyValid ? parsedQty : 1;
+  const backFallbackHref = isBuyNow ? `/product/${buyNowProductId}` : "/cart";
+  const pageHydrated = isBuyNow ? authHydrated : cartHydrated;
 
   const [method, setMethod] = useState(PAYMENT_METHODS[0].id);
   const [modalOpen, setModalOpen] = useState(false);
@@ -67,14 +86,25 @@ export default function PaymentPage() {
   const selectionKey = selectedItems.map((it) => `${it.id}:${it.qty}`).join(",");
 
   useEffect(() => {
-    if (!user?.userId || selectedItems.length === 0) {
+    if (!user?.userId) {
+      setLoadingPreview(false);
+      return;
+    }
+    if (!isBuyNow && selectedItems.length === 0) {
+      setLoadingPreview(false);
+      return;
+    }
+    if (isBuyNow && !buyNowQtyValid) {
+      setPreview(null);
+      setPreviewError("Invalid purchase quantity.");
       setLoadingPreview(false);
       return;
     }
     let cancelled = false;
     setLoadingPreview(true);
+    const directItem = isBuyNow ? { productId: buyNowProductId, qty: buyNowQty } : null;
     orderService
-      .CheckoutPreview(user.userId)
+      .CheckoutPreview(user.userId, directItem)
       .then((res) => {
         if (cancelled) return;
         if (res.status) {
@@ -85,12 +115,16 @@ export default function PaymentPage() {
           setPreviewError(res.message || "Failed to calculate the price.");
         }
       })
-      .catch((error) => !cancelled && setPreviewError(getApiErrorMessage(error, "Failed to calculate the price.")))
+      .catch((error) => {
+        if (cancelled) return;
+        setPreview(null);
+        setPreviewError(getApiErrorMessage(error, "Failed to calculate the price."));
+      })
       .finally(() => !cancelled && setLoadingPreview(false));
     return () => {
       cancelled = true;
     };
-  }, [user?.userId, selectionKey]);
+  }, [user?.userId, isBuyNow, buyNowProductId, buyNowQty, buyNowQtyValid, selectionKey]);
 
   async function loadWallet() {
     if (!user?.walletAddress || !isOnchainConfigured()) return;
@@ -149,17 +183,23 @@ export default function PaymentPage() {
     try {
       // checkout -> approve mUSDT -> deposit escrow per seller (onchain) -> verifikasi pembayaran di backend
       const tx = await createTransaction({
-        items: selectedItems,
+        items: isBuyNow ? [] : selectedItems,
         addressId,
         paymentMethod: method,
+        buyNow: isBuyNow ? { productId: buyNowProductId, qty: buyNowQty } : null,
         onStep: setStep,
       });
-      await checkoutSelected();
+      if (isBuyNow) {
+        // PayOrder di backend mengurangi/menghapus item yang sama di cart jika ada -> sinkronkan badge cart
+        await refreshCart();
+      } else {
+        await checkoutSelected();
+      }
       setModalOpen(false);
       toast.success("Payment held in escrow on-chain.");
       router.push(tx.orders.length > 1 ? "/transaction" : `/transaction/${tx.id}`);
     } catch (error) {
-      await checkoutSelected();
+      if (!isBuyNow) await checkoutSelected();
       toast.error(error.message || "Payment failed.");
       setModalOpen(false);
       loadWallet();
@@ -169,26 +209,26 @@ export default function PaymentPage() {
     }
   }
 
-  if (!hydrated) return <PaymentSkeleton />;
+  if (!pageHydrated) return <PaymentSkeleton />;
 
   if (!isLoggedIn) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
-        <BackButton fallbackHref="/cart" />
+        <BackButton fallbackHref={backFallbackHref} />
         <div className="mt-3">
           <EmptyState
             icon={<Wallet size={26} />}
             title="You're not logged in"
             description="Log in from the navbar to continue to payment."
-            actionLabel="Back to cart"
-            actionHref="/cart"
+            actionLabel={isBuyNow ? "Back to product" : "Back to cart"}
+            actionHref={backFallbackHref}
           />
         </div>
       </div>
     );
   }
 
-  if (selectedItems.length === 0) {
+  if (!isBuyNow && selectedItems.length === 0) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
         <BackButton fallbackHref="/cart" />
@@ -213,7 +253,7 @@ export default function PaymentPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
-      <BackButton fallbackHref="/cart" />
+      <BackButton fallbackHref={backFallbackHref} />
       <h1 className="mb-4 mt-1 font-display text-xl font-semibold text-ink">Payment</h1>
 
       {!isOnchainConfigured() && (

@@ -203,76 +203,6 @@ export function CartProvider({ children }) {
     return setSelected(items.map((it) => ({ id: it.id, selected: value })));
   }
 
-  // Selects exactly one line item (used by "Buy Now") so checkout only
-  // includes that product, regardless of what else is sitting in the cart.
-  async function selectOnly(id) {
-    if (!userId) {
-      setItems((prev) => prev.map((it) => ({ ...it, selected: it.id === id })));
-      return;
-    }
-    const fresh = await loadCart();
-    setItems(fresh.map((it) => ({ ...it, selected: it.id === id })));
-    await Promise.all(
-      fresh
-        .filter((it) => it.selected !== (it.id === id))
-        .map((it) => cartService.SelectCart(userId, it.cartId, it.id === id)),
-    );
-  }
-
-  // "Buy now": checkout langsung produk ini dengan jumlah yang dipilih, tanpa ikut membayar item lain di cart.
-  // Backend checkout memakai item cart yang dipilih, jadi: pastikan produk ada di cart dengan qty = qty
-  // yang dipilih, pilih HANYA produk ini, lalu halaman payment memproses produk ini saja.
-  async function buyNow(product, qty = 1) {
-    if (!requireLogin("Log in dulu untuk membeli produk ini.")) return false;
-    if (typeof product.stock === "number" && product.stock <= 0) {
-      toast.warning("This product is out of stock.");
-      return false;
-    }
-
-    try {
-      let fresh = hydrated ? items : await loadCart();
-      let line = fresh.find((it) => it.id === product.id);
-      if (!line) {
-        const res = await cartService.AddToCart(userId, product.id);
-        if (!res.status) {
-          toast.error(res.message);
-          return false;
-        }
-        fresh = await loadCart();
-        line = fresh.find((it) => it.id === product.id);
-      }
-      if (!line) {
-        toast.error("Failed to prepare purchase, please try again.");
-        return false;
-      }
-
-      if (line.qty !== qty || !line.selected) {
-        const upd = await cartService.UpdateCart(userId, {
-          cartId: line.cartId,
-          quantity: qty,
-          isSelected: true,
-        });
-        if (!upd.status) {
-          toast.error(upd.message);
-          return false;
-        }
-      }
-
-      // item lain tetap di cart, hanya tidak dipilih untuk checkout ini
-      await Promise.all(
-        fresh
-          .filter((it) => it.id !== product.id && it.selected)
-          .map((it) => cartService.SelectCart(userId, it.cartId, false)),
-      );
-
-      const latest = await loadCart();
-      return latest.some((it) => it.id === product.id && it.selected);
-    } catch (error) {
-      toast.error(getApiErrorMessage(error, "Failed to process Buy now."));
-      return false;
-    }
-  }
-
   // Checkout di backend sudah menghapus item yang dibayar dari cart,
   // jadi cukup muat ulang cart dari server.
   async function checkoutSelected() {
@@ -309,8 +239,6 @@ export function CartProvider({ children }) {
         setQty,
         toggleSelect,
         selectAll,
-        selectOnly,
-        buyNow,
         checkoutSelected,
         refreshCart: loadCart,
         totalCount,

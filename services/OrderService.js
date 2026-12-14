@@ -3,15 +3,19 @@ import api from "@/lib/axios";
 export const orderService = {
   // ===== Buyer =====
 
-  // rincian per seller (harga barang, ongkir, estimasi gas ±) dari cart yang dipilih
-  CheckoutPreview: async (userId) => {
-    const response = await api.get("/Order/checkout-preview", {
-      params: { userId },
-    });
+  // rincian per seller (harga barang, ongkir, estimasi gas ±) dari cart yang dipilih,
+  // atau langsung 1 produk jika directItem ({ productId, qty }) diberikan (Buy now)
+  CheckoutPreview: async (userId, directItem = null) => {
+    const params = { userId };
+    if (directItem?.productId) {
+      params.productId = directItem.productId;
+      params.qty = directItem.qty;
+    }
+    const response = await api.get("/Order/checkout-preview", { params });
     return response.data;
   },
 
-  // data: { addressId, paymentMethod } -> 1 order per seller + data untuk deposit onchain
+  // data: { addressId, paymentMethod, productId?, quantity? } -> 1 order per seller + data untuk deposit onchain
   Checkout: async (userId, data) => {
     const response = await api.post("/Order/checkout", data, {
       params: { userId },

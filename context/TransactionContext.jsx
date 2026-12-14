@@ -261,16 +261,19 @@ export function TransactionProvider({ children }) {
   }, [authHydrated, userId, needsOrderList, loadTransactions]);
 
   /**
-   * Checkout cart yang dipilih -> buat order (1 per seller) -> approve mUSDT sekali
-   * -> deposit() ke escrow per order -> verifikasi tx di backend.
-   * Jika pembayaran gagal, order yang belum dibayar dibatalkan dan item dikembalikan ke cart.
+   * Checkout cart yang dipilih (atau 1 produk langsung jika `buyNow` diisi) -> buat order (1 per seller)
+   * -> approve mUSDT sekali -> deposit() ke escrow per order -> verifikasi tx di backend.
+   * Jika pembayaran gagal, order yang belum dibayar dibatalkan; untuk mode cart, item dikembalikan ke cart.
    * `onStep(text)` dipanggil untuk menampilkan progres di UI.
    */
-  async function createTransaction({ items, addressId, paymentMethod, onStep }) {
+  async function createTransaction({ items = [], addressId, paymentMethod, buyNow = null, onStep }) {
     const step = (text) => onStep?.(text);
 
     step("Creating orders…");
-    const checkout = await orderService.Checkout(userId, { addressId, paymentMethod });
+    const payload = buyNow?.productId
+      ? { addressId, paymentMethod, productId: buyNow.productId, quantity: buyNow.qty }
+      : { addressId, paymentMethod };
+    const checkout = await orderService.Checkout(userId, payload);
     if (!checkout.status) throw new Error(checkout.message);
 
     const orders = checkout.data || [];
@@ -309,26 +312,28 @@ export function TransactionProvider({ children }) {
         ),
       );
 
-      // kembalikan ke cart hanya item dari order yang benar-benar batal
-      const unpaidSellers = cancelResults.filter(Boolean).map((o) => o.sellerId);
-      const restoredItems = items.filter((it) => unpaidSellers.includes(it.sellerId));
-      for (const it of restoredItems) {
-        try {
-          await cartService.AddToCart(userId, it.id);
-        } catch (e) {
-          // ignore
-        }
-      }
-      const multiQtyItems = restoredItems.filter((it) => it.qty > 1);
-      if (multiQtyItems.length > 0) {
-        try {
-          const cart = await cartService.GetCart(userId);
-          for (const it of multiQtyItems) {
-            const line = (cart.data || []).find((c) => c.productId === it.id);
-            if (line) await cartService.UpdateCart(userId, { cartId: line.id, quantity: it.qty, isSelected: true });
+      // kembalikan ke cart hanya untuk checkout dari cart (mode Buy now tidak pernah menghapus cart saat Checkout)
+      if (!buyNow?.productId) {
+        const unpaidSellers = cancelResults.filter(Boolean).map((o) => o.sellerId);
+        const restoredItems = items.filter((it) => unpaidSellers.includes(it.sellerId));
+        for (const it of restoredItems) {
+          try {
+            await cartService.AddToCart(userId, it.id);
+          } catch (e) {
+            // ignore
           }
-        } catch (e) {
-          // ignore
+        }
+        const multiQtyItems = restoredItems.filter((it) => it.qty > 1);
+        if (multiQtyItems.length > 0) {
+          try {
+            const cart = await cartService.GetCart(userId);
+            for (const it of multiQtyItems) {
+              const line = (cart.data || []).find((c) => c.productId === it.id);
+              if (line) await cartService.UpdateCart(userId, { cartId: line.id, quantity: it.qty, isSelected: true });
+            }
+          } catch (e) {
+            // ignore
+          }
         }
       }
 

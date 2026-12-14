@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, ShoppingCart, Zap, Check, PackageX, Loader2 } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
+import { toast } from "@/lib/toast";
 
 export function ProductActions({ product }) {
-  const { addItem, buyNow } = useCart();
+  const { user, isLoggedIn, openAuth } = useAuth();
+  const { addItem } = useCart();
   const router = useRouter();
   const stock = Number(product.stock) || 0;
   const outOfStock = stock <= 0;
@@ -32,16 +35,26 @@ export function ProductActions({ product }) {
     }
   }
 
-  async function handleBuyNow() {
+  function handleBuyNow() {
     if (outOfStock || busy) return;
-    setBusy("buy");
-    try {
-      // langsung ke payment hanya dengan produk ini (qty sesuai pilihan); tamu diminta login dulu
-      const ok = await buyNow(product, qty);
-      if (ok) router.push("/payment");
-    } finally {
-      setBusy("");
+
+    const target = `/payment?productId=${encodeURIComponent(product.id)}&qty=${qty}`;
+
+    // tamu diminta login dulu; setelah login otomatis lanjut ke halaman payment produk ini
+    if (!isLoggedIn) {
+      toast.info("Log in dulu untuk membeli produk ini.");
+      openAuth("login", target);
+      return;
     }
+
+    if (user?.storeId && product.sellerId && product.sellerId === user.storeId) {
+      toast.error("You cannot buy your own product.");
+      return;
+    }
+
+    setBusy("buy");
+    router.push(target);
+    window.setTimeout(() => setBusy(""), 10000);
   }
 
   if (outOfStock) {
