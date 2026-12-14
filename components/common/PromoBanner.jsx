@@ -13,7 +13,7 @@ import {
 import { fetchProducts } from "@/data/products";
 import { formatUSDT } from "@/lib/format";
 import { PendingLink } from "@/components/ui/PendingLink";
-import { Skeleton } from "@/components/ui/Skeleton";
+import { PromoBannerSkeleton } from "@/components/ui/Skeleton";
 
 const MAX_RECOMMENDATIONS = 3;
 const AUTOPLAY_MS = 4000;
@@ -50,18 +50,27 @@ export function PromoBanner() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchProducts().then((all) => {
-      if (cancelled) return;
-      setRecommended(pickRecommendations(all));
-      setLoading(false);
-    });
+
+    async function loadRecommendations() {
+      setLoading(true);
+      try {
+        const all = await fetchProducts();
+        if (!cancelled) {
+          setRecommended(pickRecommendations(all));
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadRecommendations();
     return () => {
       cancelled = true;
     };
   }, []);
 
   if (loading) {
-    return <Skeleton className={`${BANNER_ASPECT} w-full rounded-2xl`} />;
+    return <PromoBannerSkeleton />;
   }
 
   // tidak ada produk yang masih ada stok: banner tidak ditampilkan
@@ -245,6 +254,7 @@ function isLightColor({ r, g, b }) {
 }
 
 function BannerSlide({ product, rank, active }) {
+  const [imgLoaded, setImgLoaded] = useState(false);
   const category = categoryName(product.category);
   const rating = Number(product.rating) || 0;
   const color = useImageColor(product.image);
@@ -270,15 +280,25 @@ function BannerSlide({ product, rank, active }) {
       {/* gambar produk utuh di sisi kanan */}
       <div className="absolute inset-y-0 right-0 w-[45%] p-3 sm:w-[42%] sm:p-5">
         <div className="relative h-full w-full">
+          {!imgLoaded && (
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 animate-pulse rounded-xl ${
+                light ? "bg-ink/10" : "bg-white/10"
+              }`}
+            />
+          )}
           <Image
             src={product.image}
             alt={product.name}
             fill
             priority={rank === 1}
             sizes="(max-width: 640px) 45vw, 540px"
-            className={`object-contain transition-transform duration-700 ease-out ${
+            onLoad={() => setImgLoaded(true)}
+            onError={() => setImgLoaded(true)}
+            className={`object-contain transition-all duration-700 ease-out ${
               active ? "scale-100" : "scale-90"
-            }`}
+            } ${imgLoaded ? "opacity-100" : "opacity-0"}`}
           />
         </div>
       </div>

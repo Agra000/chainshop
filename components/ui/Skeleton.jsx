@@ -19,6 +19,57 @@ function PageHeaderSkeleton({ titleWidth = "w-40" }) {
   );
 }
 
+/** Banner rekomendasi (hero carousel) di halaman dashboard. */
+export function PromoBannerSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading recommended products"
+      className="card relative aspect-[16/9] w-full overflow-hidden sm:aspect-[3/1] lg:aspect-[7/2]"
+    >
+      <SrOnly>Loading recommended products…</SrOnly>
+
+      {/* area info produk di sisi kiri */}
+      <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-center gap-1.5 pl-11 pr-2 sm:gap-2 sm:px-16 lg:gap-2.5">
+        <div className="flex items-center gap-1.5">
+          <Skeleton className="h-4 w-24 !rounded-full sm:h-5 sm:w-32 lg:h-6 lg:w-36" />
+          <Skeleton className="hidden h-5 w-20 !rounded-full sm:block lg:h-6" />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:gap-1.5">
+          <Skeleton className="h-3.5 w-4/5 sm:h-5 lg:h-7" />
+          <Skeleton className="h-3.5 w-3/5 sm:h-5 lg:h-7" />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-2.5 w-10 sm:h-3.5 sm:w-12" />
+          <Skeleton className="h-2.5 w-14 sm:h-3.5 sm:w-16" />
+          <Skeleton className="hidden h-3.5 w-24 sm:block" />
+        </div>
+
+        <Skeleton className="h-5 w-24 sm:h-6 sm:w-32 lg:h-8 lg:w-40" />
+
+        <div className="mt-0.5 flex items-center gap-3 sm:mt-1.5">
+          <Skeleton className="h-7 w-24 !rounded-full sm:h-8 sm:w-28 lg:h-9 lg:w-32" />
+          <Skeleton className="hidden h-3.5 w-28 md:block" />
+        </div>
+      </div>
+
+      {/* area gambar produk di sisi kanan */}
+      <div className="absolute inset-y-0 right-0 flex w-[45%] items-center justify-center p-3 sm:w-[42%] sm:p-5">
+        <Skeleton className="h-full w-full !rounded-xl" />
+      </div>
+
+      {/* indikator slide (3 rekomendasi) */}
+      <div className="absolute bottom-3 right-4 flex gap-1.5 rounded-full bg-paper/90 px-2 py-1.5 sm:bottom-4 sm:right-6">
+        <Skeleton className="h-2 w-6 !rounded-full" />
+        <Skeleton className="h-2 w-2 !rounded-full" />
+        <Skeleton className="h-2 w-2 !rounded-full" />
+      </div>
+    </div>
+  );
+}
+
 export function ProductGridSkeleton({ count = 10 }) {
   return (
     <div
