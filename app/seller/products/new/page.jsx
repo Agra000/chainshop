@@ -59,7 +59,7 @@ export default function AddProductPage() {
   if (!hydrated) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-4 sm:px-6 lg:px-8">
-        <BackButton />
+        <BackButton fallbackHref="/seller" />
         <div className="mb-4 mt-1 flex items-center gap-3">
           <Skeleton className="h-10 w-10 !rounded-xl" />
           <div className="flex flex-col gap-2">
@@ -74,7 +74,7 @@ export default function AddProductPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-4 sm:px-6 lg:px-8">
-      <BackButton />
+      <BackButton fallbackHref="/seller" />
 
       <div className="mb-4 mt-1 flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-seal-soft text-seal-dark">

@@ -1,21 +1,42 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { canGoBackInApp } from "@/lib/navigationHistory";
 
 /**
  * A consistent "back" affordance for every page that isn't the home feed.
- * Falls back to the marketplace home if there's no in-app history to
- * return to (e.g. someone opened the link directly).
+ * Uses router.back() only when there is in-app navigation history to return to;
+ * otherwise replaces with fallbackHref (or "/" to avoid looping) so direct URL
+ * visits never bounce out to the browser's home/new-tab page.
  */
 export function BackButton({ label = "Back", fallbackHref = "/", className = "" }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const navigatingRef = useRef(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    navigatingRef.current = false;
+    window.clearTimeout(timerRef.current);
+  }, [pathname]);
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
 
   function handleClick() {
-    if (typeof window !== "undefined" && window.history.length > 1) {
+    if (navigatingRef.current) return;
+    navigatingRef.current = true;
+    window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      navigatingRef.current = false;
+    }, 800);
+
+    if (canGoBackInApp()) {
       router.back();
     } else {
-      router.push(fallbackHref);
+      const target = fallbackHref && fallbackHref !== pathname ? fallbackHref : "/";
+      router.replace(target);
     }
   }
 

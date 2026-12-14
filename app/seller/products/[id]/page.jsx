@@ -67,7 +67,7 @@ export default function SellerProductDetailPage() {
   if (!hydrated || !loaded) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
-        <BackButton />
+        <BackButton fallbackHref="/seller" />
         <ProductDetailSkeleton />
       </div>
     );
@@ -92,7 +92,7 @@ export default function SellerProductDetailPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 lg:px-8">
-      <BackButton />
+      <BackButton fallbackHref="/seller" />
 
       <div className="mt-2 grid gap-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
         <div className="card overflow-hidden">

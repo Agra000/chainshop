@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/navigationHistory";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import { TransactionProvider } from "@/context/TransactionContext";
