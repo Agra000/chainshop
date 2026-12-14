@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { orderService } from "@/services/OrderService";
 import { cartService } from "@/services/CartService";
@@ -212,18 +213,23 @@ export function mapOrderDetail(d) {
 export function TransactionProvider({ children }) {
   const { user, hydrated: authHydrated } = useAuth();
   const userId = user?.userId;
+  const pathname = usePathname();
+  const needsOrderList = pathname === "/transaction" || pathname === "/history";
 
   const [transactions, setTransactions] = useState([]);
   const [hydrated, setHydrated] = useState(false);
+  const loadedUserIdRef = useRef(null);
 
   const loadTransactions = useCallback(async () => {
     if (!userId) {
+      loadedUserIdRef.current = null;
       setTransactions([]);
       return [];
     }
     try {
       const res = await orderService.GetMyOrders(userId);
       const mapped = (res.data || []).map(mapOrderSummary);
+      loadedUserIdRef.current = userId;
       setTransactions(mapped);
       return mapped;
     } catch (error) {
@@ -234,9 +240,25 @@ export function TransactionProvider({ children }) {
 
   useEffect(() => {
     if (!authHydrated) return;
+    if (!userId) {
+      loadedUserIdRef.current = null;
+      setTransactions([]);
+      setHydrated(true);
+      return;
+    }
+    // Muat daftar order hanya saat user membuka halaman /transaction atau /history
+    // agar halaman lain (Home, Product, Cart, Payment, Faucet) tidak menembak my-orders sia-sia.
+    if (!needsOrderList) {
+      setHydrated(true);
+      return;
+    }
+    if (loadedUserIdRef.current === userId) {
+      setHydrated(true);
+      return;
+    }
     setHydrated(false);
     loadTransactions().finally(() => setHydrated(true));
-  }, [authHydrated, loadTransactions]);
+  }, [authHydrated, userId, needsOrderList, loadTransactions]);
 
   /**
    * Checkout cart yang dipilih -> buat order (1 per seller) -> approve mUSDT sekali
@@ -289,11 +311,19 @@ export function TransactionProvider({ children }) {
 
       // kembalikan ke cart hanya item dari order yang benar-benar batal
       const unpaidSellers = cancelResults.filter(Boolean).map((o) => o.sellerId);
-      for (const it of items.filter((it) => unpaidSellers.includes(it.sellerId))) {
+      const restoredItems = items.filter((it) => unpaidSellers.includes(it.sellerId));
+      for (const it of restoredItems) {
         try {
           await cartService.AddToCart(userId, it.id);
-          if (it.qty > 1) {
-            const cart = await cartService.GetCart(userId);
+        } catch (e) {
+          // ignore
+        }
+      }
+      const multiQtyItems = restoredItems.filter((it) => it.qty > 1);
+      if (multiQtyItems.length > 0) {
+        try {
+          const cart = await cartService.GetCart(userId);
+          for (const it of multiQtyItems) {
             const line = (cart.data || []).find((c) => c.productId === it.id);
             if (line) await cartService.UpdateCart(userId, { cartId: line.id, quantity: it.qty, isSelected: true });
           }
@@ -302,11 +332,11 @@ export function TransactionProvider({ children }) {
         }
       }
 
-      await loadTransactions();
+      loadedUserIdRef.current = null;
       throw new Error(getChainErrorMessage(error, getApiErrorMessage(error, "Payment failed.")));
     }
 
-    await loadTransactions();
+    loadedUserIdRef.current = null;
     return { orders, id: orders[0]?.orderId };
   }
 

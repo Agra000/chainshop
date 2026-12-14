@@ -107,7 +107,8 @@ export function CartProvider({ children }) {
     }
 
     try {
-      const existingQty = items.find((it) => it.id === product.id)?.qty ?? 0;
+      const existing = items.find((it) => it.id === product.id);
+      const existingQty = existing?.qty ?? 0;
       const res = await cartService.AddToCart(userId, product.id);
       if (!res.status) {
         toast.error(res.message);
@@ -115,8 +116,7 @@ export function CartProvider({ children }) {
       }
 
       if (qty > 1) {
-        const fresh = await loadCart();
-        const line = fresh.find((it) => it.id === product.id);
+        const line = existing || (await loadCart()).find((it) => it.id === product.id);
         if (line) {
           const upd = await cartService.UpdateCart(userId, {
             cartId: line.cartId,
@@ -230,7 +230,7 @@ export function CartProvider({ children }) {
     }
 
     try {
-      let fresh = await loadCart();
+      let fresh = hydrated ? items : await loadCart();
       let line = fresh.find((it) => it.id === product.id);
       if (!line) {
         const res = await cartService.AddToCart(userId, product.id);

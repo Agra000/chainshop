@@ -12,7 +12,7 @@ import { addressService } from "@/services/AddressService";
 import { orderService } from "@/services/OrderService";
 import { getApiErrorMessage } from "@/lib/axios";
 import { formatGasEstimate, formatUSDT, shortenAddress } from "@/lib/format";
-import { getEthBalance, getMusdtInfo, isOnchainConfigured } from "@/lib/blockchain";
+import { getEthBalance, getMusdtBalance, isOnchainConfigured } from "@/lib/blockchain";
 import { BackButton } from "@/components/ui/BackButton";
 import { EmptyState } from "@/components/common/EmptyState";
 import { PaymentMethodSelector, PAYMENT_METHODS } from "@/components/payment/PaymentMethodSelector";
@@ -95,7 +95,7 @@ export default function PaymentPage() {
   async function loadWallet() {
     if (!user?.walletAddress || !isOnchainConfigured()) return;
     try {
-      const [musdt, eth] = await Promise.all([getMusdtInfo(user.walletAddress), getEthBalance(user.walletAddress)]);
+      const [musdt, eth] = await Promise.all([getMusdtBalance(user.walletAddress), getEthBalance(user.walletAddress)]);
       setWallet({ musdt: musdt.balance, eth });
     } catch (e) {
       setWallet(null);

@@ -7,7 +7,8 @@ import { sellerservice } from "@/services/SellerService";
 
 // Satu sumber data untuk semua badge notifikasi order seller (avatar navbar, dropdown Toko Saya,
 // kartu "Orders received"), supaya angkanya selalu sama di semua tempat.
-const POLL_MS = 30_000;
+const POLL_MS = 60_000;
+const MIN_AUTO_REFRESH_MS = 15_000;
 
 const EMPTY = { newOrders: 0, refundRequested: 0, returnArrived: 0, readyToClaim: 0, total: 0 };
 
@@ -19,12 +20,19 @@ export function SellerNotificationProvider({ children }) {
   const pathname = usePathname();
   const [counts, setCounts] = useState(EMPTY);
   const requestId = useRef(0);
+  const lastFetchedAt = useRef(0);
 
-  const refreshSellerNotifications = useCallback(async () => {
+  const refreshSellerNotifications = useCallback(async (force = true) => {
     if (!storeId) {
+      lastFetchedAt.current = 0;
       setCounts(EMPTY);
       return EMPTY;
     }
+    const now = Date.now();
+    if (!force && now - lastFetchedAt.current < MIN_AUTO_REFRESH_MS) {
+      return null;
+    }
+    lastFetchedAt.current = now;
     const id = ++requestId.current;
     try {
       const res = await sellerservice.GetOrderNotifications(storeId);
@@ -43,27 +51,25 @@ export function SellerNotificationProvider({ children }) {
     }
   }, [storeId]);
 
-  // muat saat login sebagai seller + setiap pindah halaman
+  // muat saat login sebagai seller + setiap pindah halaman (dibatasi cooldown agar tidak dobel)
   useEffect(() => {
     if (!hydrated) return;
-    refreshSellerNotifications();
+    refreshSellerNotifications(false);
   }, [hydrated, refreshSellerNotifications, pathname]);
 
-  // polling berkala + muat ulang saat tab kembali aktif
+  // polling berkala + muat ulang saat tab kembali terlihat (tanpa window.focus agar pop-up MetaMask tidak memicu spam)
   useEffect(() => {
     if (!storeId) return;
     const timer = setInterval(() => {
-      if (document.visibilityState === "visible") refreshSellerNotifications();
+      if (document.visibilityState === "visible") refreshSellerNotifications(false);
     }, POLL_MS);
     function onVisible() {
-      if (document.visibilityState === "visible") refreshSellerNotifications();
+      if (document.visibilityState === "visible") refreshSellerNotifications(false);
     }
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
     };
   }, [storeId, refreshSellerNotifications]);
 
