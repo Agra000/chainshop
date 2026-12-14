@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, History as HistoryIcon, Star } from "lucide-react";
-import { useTransactions } from "@/context/TransactionContext";
-import { formatUSDT } from "@/lib/format";
+import Link from "next/link";
+import { Search, History as HistoryIcon, SlidersHorizontal, Star } from "lucide-react";
+import { HISTORY_STATUS_FILTERS, useTransactions } from "@/context/TransactionContext";
+import { formatDateDash } from "@/lib/format";
 import { BackButton } from "@/components/ui/BackButton";
 import { OrderCard } from "@/components/transaction/OrderCard";
 import { EmptyState } from "@/components/common/EmptyState";
@@ -11,43 +12,76 @@ import { OrderListPageSkeleton } from "@/components/ui/Skeleton";
 import { RateOrderModal } from "@/components/transaction/RateOrderModal";
 
 export default function HistoryPage() {
-  const { completed, refunded, cancelled, hydrated } = useTransactions();
+  const { ongoing, completed, refunded, cancelled, hydrated } = useTransactions();
   const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [ratingOrder, setRatingOrder] = useState(null);
 
-  // order selesai + order yang di-refund + order yang dibatalkan
+  // order selesai + order yang di-refund + order yang dibatalkan;
+  // urut berdasarkan waktu terakhir kali order masuk ke history (archivedAt, fallback createdAt)
   const history = useMemo(
     () =>
       [...completed, ...refunded, ...cancelled].sort(
-        (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+        (a, b) =>
+          new Date(b.archivedAt || b.createdAt || 0) - new Date(a.archivedAt || a.createdAt || 0),
       ),
     [completed, refunded, cancelled],
   );
 
-  const filtered = useMemo(() => {
-    if (!query.trim()) return history;
-    const q = query.trim().toLowerCase();
-    return history.filter(
-      (tx) =>
-        (tx.code ?? tx.id).toLowerCase().includes(q) ||
-        tx.items.some((it) => it.name?.toLowerCase().includes(q))
-    );
-  }, [history, query]);
-
   // order completed yang dananya sudah dilepas ke seller dan masih punya barang belum dirating
   const waitingRating = useMemo(() => completed.filter((tx) => tx.needsRating).length, [completed]);
 
-  const totalSpent = useMemo(
-    () => completed.reduce((sum, tx) => sum + tx.total, 0),
-    [completed]
+  const statusCounts = useMemo(
+    () => ({
+      "": history.length,
+      waiting_rating: waitingRating,
+      completed: completed.length,
+      refunded: refunded.length,
+      cancelled: cancelled.length,
+    }),
+    [history.length, waitingRating, completed.length, refunded.length, cancelled.length],
   );
 
-  if (!hydrated) return <OrderListPageSkeleton withStats />;
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return history.filter((tx) => {
+      if (statusFilter === "waiting_rating" && !tx.needsRating) return false;
+      if (statusFilter && statusFilter !== "waiting_rating" && tx.status !== statusFilter) return false;
+      if (!q) return true;
+
+      const archiveDateText = formatDateDash(tx.archivedAt || tx.createdAt).toLowerCase();
+      const createdDateText = formatDateDash(tx.createdAt).toLowerCase();
+      return (
+        (tx.code ?? tx.id).toLowerCase().includes(q) ||
+        tx.items.some((it) => it.name?.toLowerCase().includes(q)) ||
+        archiveDateText.includes(q) ||
+        createdDateText.includes(q)
+      );
+    });
+  }, [history, statusFilter, query]);
+
+  const activeFilterLabel =
+    HISTORY_STATUS_FILTERS.find((opt) => opt.value === statusFilter)?.label || statusFilter;
+
+  if (!hydrated) return <OrderListPageSkeleton />;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
       <BackButton />
-      <h1 className="mb-4 mt-1 font-display text-xl font-semibold text-ink">Order History</h1>
+
+      <div className="mb-5 mt-1 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-seal-soft text-seal-dark">
+            <HistoryIcon size={18} />
+          </div>
+          <h1 className="font-display text-xl font-semibold text-ink">Order History</h1>
+        </div>
+        {ongoing.length > 0 && (
+          <Link href="/transaction" className="text-sm font-medium text-seal hover:underline">
+            View ongoing orders
+          </Link>
+        )}
+      </div>
 
       {history.length === 0 ? (
         <EmptyState
@@ -59,49 +93,77 @@ export default function HistoryPage() {
         />
       ) : (
         <>
-          <div className="mb-5 grid grid-cols-2 gap-3 sm:max-w-sm">
-            <div className="card px-4 py-3">
-              <p className="text-xs text-ink-faint">Orders completed</p>
-              <p className="font-display text-lg font-semibold text-ink">{completed.length}</p>
+          <div className="mb-3 flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by order ID, product name, or date"
+                className="input-field pl-10"
+              />
             </div>
-            <div className="card px-4 py-3">
-              <p className="text-xs text-ink-faint">Total spent</p>
-              <p className="font-display text-lg font-semibold text-ink">
-                {formatUSDT(totalSpent)}
-              </p>
+
+            <div className="relative w-full sm:w-64">
+              <SlidersHorizontal
+                size={15}
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint"
+              />
+              <select
+                aria-label="Filter order history by status"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="input-field bg-surface pl-10 text-sm"
+              >
+                {HISTORY_STATUS_FILTERS.map((opt) => (
+                  <option key={opt.value || "all"} value={opt.value}>
+                    {opt.label} ({statusCounts[opt.value] || 0})
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
-          {waitingRating > 0 && (
-            <div className="mb-4 flex items-center gap-2 rounded-xl border border-seal/20 bg-seal-soft px-4 py-2.5 text-sm text-seal-dark">
-              <Star size={16} className="shrink-0 fill-seal text-seal" />
-              <span>
-                {waitingRating} completed order{waitingRating > 1 ? "s are" : " is"} waiting for your rating.
-              </span>
-            </div>
-          )}
-
-          <div className="relative mb-4">
-            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-faint" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by order ID or item name"
-              className="input-field pl-10"
-            />
-          </div>
+          <p className="mb-4 text-xs text-ink-soft">
+            Showing <span className="font-semibold text-ink">{filtered.length}</span> of{" "}
+            <span className="font-semibold text-ink">{history.length}</span> archived order
+            {history.length > 1 ? "s" : ""}
+          </p>
 
           {filtered.length === 0 ? (
-            <p className="py-10 text-center text-sm text-ink-faint">
-              No orders match "{query}".
-            </p>
+            <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-paper text-ink-faint">
+                <HistoryIcon size={24} />
+              </div>
+              <div>
+                <p className="font-display text-base font-semibold text-ink">No matching orders</p>
+                <p className="mt-1 text-sm text-ink-soft">
+                  {query.trim() && statusFilter
+                    ? `No "${activeFilterLabel}" orders match "${query.trim()}".`
+                    : query.trim()
+                      ? `No archived orders match "${query.trim()}".`
+                      : `You don't have any orders with the "${activeFilterLabel}" status yet.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setStatusFilter("");
+                }}
+                className="btn-secondary mt-1"
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             <div className="flex flex-col gap-3">
               {filtered.map((tx) => (
                 <OrderCard
                   key={tx.id}
                   tx={tx}
+                  variant="history"
                   footer={
                     tx.needsRating && (
                       <div className="flex items-center justify-between gap-3 border-t border-seal/15 bg-seal-soft/60 px-4 py-2.5 sm:px-5">

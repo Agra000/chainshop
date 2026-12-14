@@ -75,6 +75,31 @@ export const HELD_STATUSES = [
 export const FINISHED_STATUSES = ["completed", "refunded", "cancelled"];
 export const REFUND_STATUSES = ["refund_requested", "return_pending", "return_shipped", "return_delivered"];
 
+// daftar filter status untuk dropdown di halaman /transaction (label sama persis dengan chip di OrderCard)
+export const ONGOING_STATUS_FILTERS = [
+  { value: "", label: "All statuses" },
+  { value: "pending_payment", label: "Waiting for Payment" },
+  { value: "paid", label: "Waiting for Seller" },
+  { value: "processing", label: "Packing" },
+  { value: "shipped", label: "Picked Up by Courier" },
+  { value: "in_transit", label: "On the Way" },
+  { value: "delivered", label: "Arrived at Destination" },
+  { value: "refund_requested", label: "Refund Requested" },
+  { value: "return_pending", label: "Return the Item" },
+  { value: "return_shipped", label: "Return Shipped" },
+  { value: "return_delivered", label: "Return Arrived" },
+  { value: "accepted", label: "Accepted · Awaiting Seller Claim" },
+];
+
+// daftar filter status untuk dropdown di halaman /history
+export const HISTORY_STATUS_FILTERS = [
+  { value: "", label: "All statuses" },
+  { value: "waiting_rating", label: "Waiting for Rating" },
+  { value: "completed", label: "Completed" },
+  { value: "refunded", label: "Refunded" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
 // backend mengirim "yyyy-MM-dd HH:mm:ss" (UTC)
 export function toIsoDate(value) {
   if (!value) return null;
@@ -95,13 +120,18 @@ function paymentLabel(method) {
 
 // list order (GetOrderResponse) -> bentuk yang dipakai OrderCard
 export function mapOrderSummary(o) {
+  const mappedItems =
+    Array.isArray(o.items) && o.items.length > 0
+      ? o.items.map((it) => ({ name: it.name || o.orderCode, image: it.image }))
+      : [{ name: o.orderCode, image: o.firstItemImage }];
+
   return {
     id: o.id,
     code: o.orderCode,
     status: o.status,
     statusLabel: STATUS_LABEL[o.status],
     stageIndex: STATUS_STAGE[o.status] ?? 0,
-    items: [{ name: o.orderCode, image: o.firstItemImage }],
+    items: mappedItems,
     itemCount: o.itemCount,
     buyerName: o.buyerName,
     shopName: o.shopName,
@@ -110,6 +140,7 @@ export function mapOrderSummary(o) {
     trackingNumber: o.trackingNumber,
     refundCount: o.refundCount ?? 0,
     createdAt: toIsoDate(o.createdAt),
+    archivedAt: toIsoDate(o.archivedAt),
     // rating: order completed + dana escrow sudah dilepas ke seller
     isReviewable: !!o.isReviewable,
     unreviewedCount: o.unreviewedCount ?? 0,
