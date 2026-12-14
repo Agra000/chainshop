@@ -144,6 +144,69 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
   }, []);
 
+  // Pantau status akun MetaMask: jika akun di-disconnect, MetaMask di-lock, atau
+  // akun aktif diganti ke wallet lain, langsung auto-logout dari web.
+  useEffect(() => {
+    const activeWallet = user?.walletAddress?.toLowerCase();
+    if (!hydrated || !activeWallet) return;
+    const ethereum = typeof window !== "undefined" ? window.ethereum : undefined;
+    if (!ethereum?.request) return;
+
+    let handled = false;
+
+    function triggerWalletLogout(message) {
+      if (handled) return;
+      handled = true;
+      logout();
+      toast.info(message);
+    }
+
+    function evaluateAccounts(accounts) {
+      if (!Array.isArray(accounts) || accounts.length === 0) {
+        triggerWalletLogout("MetaMask wallet disconnected. You have been logged out.");
+        return;
+      }
+      const current = accounts[0]?.toLowerCase();
+      if (current !== activeWallet) {
+        triggerWalletLogout("MetaMask account changed. Please reconnect your wallet.");
+      }
+    }
+
+    async function verifyConnectedAccount() {
+      if (handled) return;
+      try {
+        const accounts = await ethereum.request({ method: "eth_accounts" });
+        if (!handled) evaluateAccounts(accounts);
+      } catch (error) {
+        // abaikan error sementara dari provider/ekstensi
+      }
+    }
+
+    function handleAccountsChanged(accounts) {
+      evaluateAccounts(accounts);
+    }
+
+    function handleVisibilityOrFocus() {
+      if (document.visibilityState === "visible") {
+        verifyConnectedAccount();
+      }
+    }
+
+    // Cek langsung saat halaman dimuat (antisipasi user disconnect saat tab tertutup/refresh)
+    verifyConnectedAccount();
+
+    ethereum.on?.("accountsChanged", handleAccountsChanged);
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    return () => {
+      handled = true;
+      ethereum.removeListener?.("accountsChanged", handleAccountsChanged);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [hydrated, user?.walletAddress, logout]);
+
   function startSession(res) {
     setToken(res.token, res.expiresAt);
     setUser({
