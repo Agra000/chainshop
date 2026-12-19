@@ -28,7 +28,7 @@ export function AuthModal({ open, onClose }) {
         Connect your wallet
       </h2>
       <p className="mt-1 text-sm text-ink-soft">
-        Connect your MetaMask wallet to continue on ChainShop.
+        Connect your MetaMask wallet to continue on KYRO.
       </p>
 
       <button

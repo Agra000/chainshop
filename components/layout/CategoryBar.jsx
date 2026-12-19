@@ -38,6 +38,44 @@ export const categoryIconMap = {
   books: BookOpen,
 };
 
+// warna khas tiap kategori (aksen ikon, hover, dan tile aktif)
+export const categoryColorMap = {
+  all: "#D32F2F",
+  smartphone: "#2563EB",
+  electronics: "#7C3AED",
+  fashion: "#DB2777",
+  beauty: "#C026D3",
+  home: "#EA580C",
+  groceries: "#16A34A",
+  ticket: "#E11D48",
+  gaming: "#4F46E5",
+  automotive: "#0D9488",
+  sports: "#65A30D",
+  baby: "#0EA5E9",
+  books: "#B45309",
+};
+
+// cadangan untuk kategori baru dari backend yang belum punya warna
+const fallbackPalette = ["#2563EB", "#7C3AED", "#DB2777", "#EA580C", "#16A34A", "#0D9488", "#4F46E5", "#B45309"];
+
+const HEX_RE = /^#[0-9a-f]{6}$/i;
+
+export function getCategoryColor(cat) {
+  if (categoryColorMap[cat.slug]) return categoryColorMap[cat.slug];
+  if (typeof cat.color === "string" && HEX_RE.test(cat.color)) return cat.color;
+  const slug = String(cat.slug || "");
+  let hash = 0;
+  for (let i = 0; i < slug.length; i++) hash = (hash * 31 + slug.charCodeAt(i)) >>> 0;
+  return fallbackPalette[hash % fallbackPalette.length];
+}
+
+// gelapkan warna hex (amount 0..1) untuk ujung gradasi tile aktif
+function darken(hex, amount = 0.25) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (shift) => Math.round(((n >> shift) & 255) * (1 - amount));
+  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join("")}`;
+}
+
 export function CategoryBar() {
   const searchParams = useSearchParams();
   const activeCategory = searchParams.get("category") || "all";
@@ -185,8 +223,9 @@ export function CategoryBar() {
           const isActive = cat.slug === activeCategory;
           const Icon = categoryIconMap[cat.slug] || LayoutGrid;
           const href = cat.slug === "all" ? "/" : `/?category=${cat.slug}`;
+          const color = getCategoryColor(cat);
 
-          // kategori aktif (termasuk "all") memakai tile merah; yang tidak aktif memakai ikon bulat
+          // kategori aktif (termasuk "all") memakai tile gradasi warna kategorinya; yang tidak aktif memakai ikon bulat
           if (isActive) {
             return (
               <Link
@@ -194,9 +233,15 @@ export function CategoryBar() {
                 href={href}
                 aria-current="page"
                 draggable={false}
-                className="flex h-[66px] w-[66px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl bg-navbar px-1.5 text-center text-white shadow-sm transition-transform duration-200 ease-out hover:scale-[1.03] sm:h-[88px] sm:w-[92px] sm:px-2"
+                className="flex h-[66px] w-[66px] shrink-0 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 text-center text-white transition-transform duration-200 ease-out hover:scale-[1.03] sm:h-[88px] sm:w-[92px] sm:gap-1.5 sm:px-2"
+                style={{
+                  background: `linear-gradient(135deg, ${color}, ${darken(color)})`,
+                  boxShadow: `0 8px 18px -8px ${color}B3`,
+                }}
               >
-                <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={2} />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 ring-1 ring-white/30 sm:h-10 sm:w-10">
+                  <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={2} />
+                </span>
                 <span className="line-clamp-2 text-[10px] font-semibold leading-tight sm:text-[12px]">
                   {cat.slug}
                 </span>
@@ -209,21 +254,13 @@ export function CategoryBar() {
               key={cat.slug}
               href={href}
               draggable={false}
-              className="group flex h-[66px] w-[66px] shrink-0 flex-col items-center justify-start gap-1 rounded-xl px-0.5 py-1 text-center transition-colors duration-200 ease-out hover:bg-paper sm:h-[88px] sm:w-[92px] sm:gap-1.5 sm:px-1 sm:py-1.5"
+              className="group flex h-[66px] w-[66px] shrink-0 flex-col items-center justify-start gap-1 rounded-xl px-0.5 py-1 text-center transition-colors duration-200 ease-out hover:bg-[color:var(--cat-tint)] sm:h-[88px] sm:w-[92px] sm:gap-1.5 sm:px-1 sm:py-1.5"
+              style={{ "--cat": color, "--cat-soft": `${color}1F`, "--cat-tint": `${color}0D`, "--cat-glow": `${color}66` }}
             >
-              <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-200 sm:h-11 sm:w-11 ${
-                  cat.color ? "" : "bg-paper text-ink-soft group-hover:bg-navbar-soft group-hover:text-navbar"
-                }`}
-                style={cat.color ? { backgroundColor: `${cat.color}1A` } : undefined}
-              >
-                <Icon
-                  className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
-                  strokeWidth={2}
-                  style={cat.color ? { color: cat.color } : undefined}
-                />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--cat-soft)] text-[color:var(--cat)] ring-1 ring-[color:var(--cat-soft)] transition-all duration-200 ease-out group-hover:-translate-y-0.5 group-hover:bg-[color:var(--cat)] group-hover:text-white group-hover:shadow-[0_6px_14px_-4px_var(--cat-glow)] sm:h-11 sm:w-11">
+                <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" strokeWidth={2} />
               </span>
-              <span className="line-clamp-2 min-h-[24px] text-[10px] font-medium leading-tight text-ink-soft sm:min-h-[30px] sm:text-[12px]">
+              <span className="line-clamp-2 min-h-[24px] text-[10px] font-medium leading-tight text-ink-soft transition-colors duration-200 group-hover:text-[color:var(--cat)] sm:min-h-[30px] sm:text-[12px]">
                 {cat.slug}
               </span>
             </Link>

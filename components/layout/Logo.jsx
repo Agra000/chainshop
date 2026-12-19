@@ -7,7 +7,7 @@ export function Logo({ className = "" }) {
       href="/"
       // di HP area sentuh diperbesar (-m/p) tanpa mengubah ukuran tampilan logo
       className={`group -m-1.5 flex shrink-0 items-center gap-2 rounded-full p-1.5 sm:m-0 sm:p-0 ${className}`}
-      aria-label="ChainShop home"
+      aria-label="KYRO home"
     >
       <Image
         src="/logo.png"
@@ -19,7 +19,7 @@ export function Logo({ className = "" }) {
       />
       {/* tulisan disembunyikan di HP supaya search bar bisa lebih lebar */}
       <span className="hidden font-display text-lg font-bold tracking-tight text-white sm:inline">
-        Chain<span className="text-white/85">Shop</span>
+        KYRO
       </span>
     </Link>
   );

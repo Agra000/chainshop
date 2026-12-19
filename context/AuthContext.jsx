@@ -234,7 +234,7 @@ export function AuthProvider({ children }) {
       const payload = {
         email: email?.trim(),
         password: password ?? "", // jika backend menggunakan password
-        name: name?.trim() || "ChainShop User",
+        name: name?.trim() || "KYRO User",
       };
 
       if (mode === "signup") {

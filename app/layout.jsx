@@ -17,9 +17,9 @@ const body = Plus_Jakarta_Sans({
 });
 
 export const metadata = {
-  title: "ChainShop — Shop freely, pay safely",
+  title: "KYRO — Shop freely, pay safely",
   description:
-    "ChainShop is a marketplace where every payment sits in escrow until you confirm your order arrived.",
+    "KYRO is a marketplace where every payment sits in escrow until you confirm your order arrived.",
 };
 
 export default function RootLayout({ children }) {

@@ -44,7 +44,7 @@ export default function ProfilePage() {
           <EmptyState
             icon={<Wallet size={26} />}
             title="You're not logged in"
-            description="Log in from the navbar to view and edit your ChainShop profile."
+            description="Log in from the navbar to view and edit your KYRO profile."
             actionLabel="Go to homepage"
             actionHref="/"
           />

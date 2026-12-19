@@ -58,7 +58,7 @@ export function EscrowCard({ tx, viewer = "buyer" }) {
 
       <p className="mt-3 text-xs text-ink-faint">
         Only money movements (deposit, release, refund) and the invoice are on-chain, on Sepolia testnet (Mock USDT,
-        no real money). Delivery, refund requests and returns are tracked by ChainShop without gas.{" "}
+        no real money). Delivery, refund requests and returns are tracked by KYRO without gas.{" "}
         {escrowUrl && (
           <a href={escrowUrl} target="_blank" rel="noreferrer" className="text-seal hover:underline">
             View contract

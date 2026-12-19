@@ -119,7 +119,7 @@ export default function FaucetPage() {
       <BackButton />
       <h1 className="mb-1 mt-1 font-display text-xl font-semibold text-ink">mUSDT Faucet</h1>
       <p className="mb-5 text-sm text-ink-soft">
-        ChainShop runs on the <strong>Sepolia testnet</strong> with Mock USDT (mUSDT). These tokens have no value and no
+        KYRO runs on the <strong>Sepolia testnet</strong> with Mock USDT (mUSDT). These tokens have no value and no
         real money is involved. Anyone can claim 10,000 mUSDT once every 24 hours.
       </p>
 
