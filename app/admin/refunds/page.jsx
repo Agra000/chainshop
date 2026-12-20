@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRight, Loader2, Scale } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useAdminNotifications } from "@/context/AdminNotificationContext";
 import { refundService } from "@/services/RefundService";
 import { getApiErrorMessage } from "@/lib/axios";
 import { formatDate, formatUSDT } from "@/lib/format";
@@ -12,6 +13,8 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ListSkeleton } from "@/components/ui/Skeleton";
 import { toast } from "@/lib/toast";
 import { PendingLink } from "@/components/ui/PendingLink";
+
+const MIN_VISIBLE_REFRESH_MS = 3_000;
 
 const FILTERS = [
   { value: "pending", label: "Pending" },
@@ -32,19 +35,55 @@ const STATUS_STYLE = {
 
 export default function AdminRefundsPage() {
   const { user, hydrated } = useAuth();
+  const { refreshAdminNotifications } = useAdminNotifications();
   const [status, setStatus] = useState("pending");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const requestIdRef = useRef(0);
+  const lastFetchedAtRef = useRef(0);
+
+  const loadList = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!user?.userId) return;
+      const now = Date.now();
+      if (silent && now - lastFetchedAtRef.current < MIN_VISIBLE_REFRESH_MS) return;
+      lastFetchedAtRef.current = now;
+
+      const reqId = ++requestIdRef.current;
+      if (!silent) setLoading(true);
+      try {
+        const res = await refundService.AdminList(user.userId, status);
+        if (reqId !== requestIdRef.current) return;
+        setRows(res.data || []);
+        if (status === "pending" || status === "") {
+          refreshAdminNotifications(true);
+        }
+      } catch (error) {
+        if (!silent && reqId === requestIdRef.current) {
+          toast.error(getApiErrorMessage(error, "Failed to load refund requests."));
+        }
+      } finally {
+        if (!silent && reqId === requestIdRef.current) setLoading(false);
+      }
+    },
+    [user?.userId, status, refreshAdminNotifications],
+  );
 
   useEffect(() => {
     if (!hydrated || !user?.userId) return;
-    setLoading(true);
-    refundService
-      .AdminList(user.userId, status)
-      .then((res) => setRows(res.data || []))
-      .catch((error) => toast.error(getApiErrorMessage(error, "Failed to load refund requests.")))
-      .finally(() => setLoading(false));
-  }, [hydrated, user?.userId, status]);
+    loadList({ silent: false });
+  }, [hydrated, user?.userId, loadList]);
+
+  useEffect(() => {
+    if (!hydrated || !user?.userId) return;
+    function onVisible() {
+      if (document.visibilityState === "visible") {
+        loadList({ silent: true });
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [hydrated, user?.userId, loadList]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">

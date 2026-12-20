@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Loader2, Scale, ShieldAlert, XCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, CheckCircle2, Loader2, Scale, ShieldAlert, XCircle } from "lucide-react";
 import { RefundDecisionModal } from "@/components/admin/RefundDecisionModal";
 import { useAuth } from "@/context/AuthContext";
-import { mapOrderDetail, toIsoDate } from "@/context/TransactionContext";
+import { useAdminNotifications } from "@/context/AdminNotificationContext";
+import { useSellerNotifications } from "@/context/SellerNotificationContext";
+import { FINISHED_STATUSES, mapOrderDetail, toIsoDate } from "@/context/TransactionContext";
 import { refundService } from "@/services/RefundService";
 import {
   adminRefundOnchain,
@@ -23,36 +25,119 @@ import { EscrowCard } from "@/components/transaction/EscrowCard";
 import { OrderDetailSkeleton } from "@/components/ui/Skeleton";
 import { toast } from "@/lib/toast";
 
+const POLL_MS = 10_000;
+
 export default function AdminRefundDetailPage({ params }) {
   const { user, hydrated } = useAuth();
+  const { refreshAdminNotifications } = useAdminNotifications();
+  const { refreshSellerNotifications } = useSellerNotifications();
   const [refund, setRefund] = useState(null);
   const [order, setOrder] = useState(null);
+  const [selectedRefundId, setSelectedRefundId] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [decision, setDecision] = useState(null); // "approve" | "reject" | null (modal)
   const [busy, setBusy] = useState("");
   const [step, setStep] = useState("");
 
-  const load = useCallback(async () => {
-    if (!user?.userId) return;
-    const res = await refundService.AdminDetail(user.userId, params.id);
-    if (res.status) {
-      setRefund(res.refund);
-      setOrder(res.order ? mapOrderDetail(res.order) : null);
-    }
-    setLoaded(true);
-  }, [user?.userId, params.id]);
+  const requestIdRef = useRef(0);
+  const knownOrderIdRef = useRef(null);
+  const knownRefundIdsRef = useRef(new Set());
+  const initializedSelectionRef = useRef(false);
+
+  const load = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!user?.userId) return;
+      const reqId = ++requestIdRef.current;
+      const res = await refundService.AdminDetail(user.userId, params.id);
+      if (reqId !== requestIdRef.current) return;
+
+      if (res.status) {
+        const nextRefund = res.refund;
+        const nextOrder = res.order ? mapOrderDetail(res.order) : null;
+        const refunds = nextOrder?.refunds || [];
+        const pendingInOrder =
+          nextOrder?.status === "refund_requested"
+            ? refunds.find((r) => r.status === "pending") || null
+            : null;
+
+        const isNewOrder = !nextOrder || knownOrderIdRef.current !== nextOrder.id;
+        if (isNewOrder) {
+          knownOrderIdRef.current = nextOrder?.id ?? null;
+          knownRefundIdsRef.current = new Set(refunds.map((r) => r.id));
+          initializedSelectionRef.current = false;
+        }
+
+        if (!initializedSelectionRef.current) {
+          initializedSelectionRef.current = true;
+          // Jika attempt di URL sudah selesai (mis. rejected) tapi order punya attempt baru yang pending,
+          // langsung tampilkan attempt pending terbaru di card kiri tanpa pindah halaman.
+          if (nextRefund?.status !== "pending" && pendingInOrder) {
+            setSelectedRefundId(pendingInOrder.id);
+          } else {
+            setSelectedRefundId(nextRefund?.id ?? null);
+          }
+        } else if (pendingInOrder && !knownRefundIdsRef.current.has(pendingInOrder.id)) {
+          // Attempt baru (Attempt #2 / #3) baru saja masuk saat admin masih berada di halaman ini.
+          setSelectedRefundId(pendingInOrder.id);
+          refreshAdminNotifications(true);
+          if (silent) {
+            toast.info(`Buyer submitted refund attempt #${pendingInOrder.attempt}.`);
+          }
+        }
+
+        knownRefundIdsRef.current = new Set(refunds.map((r) => r.id));
+        setRefund(nextRefund);
+        setOrder(nextOrder);
+      }
+      setLoaded(true);
+    },
+    [user?.userId, params.id, refreshAdminNotifications],
+  );
+
+  useEffect(() => {
+    initializedSelectionRef.current = false;
+    setSelectedRefundId(null);
+    setDecision(null);
+  }, [params.id]);
 
   useEffect(() => {
     if (!hydrated) return;
     load().catch(() => setLoaded(true));
   }, [hydrated, load]);
 
+  const isOrderOpen = !!order && !FINISHED_STATUSES.includes(order.status);
+
+  // Deteksi attempt baru (Attempt #2 / #3) secara otomatis saat admin tetap di halaman ini
+  // lewat polling ringan (10 detik) dan saat tab kembali aktif (tanpa window.focus agar popup MetaMask tidak memicu spam).
+  useEffect(() => {
+    if (!hydrated || !user?.userId || !isOrderOpen) return;
+
+    function maybeRefresh() {
+      if (document.visibilityState !== "visible") return;
+      if (decision || busy) return;
+      load({ silent: true }).catch(() => {});
+    }
+
+    const timer = setInterval(maybeRefresh, POLL_MS);
+    document.addEventListener("visibilitychange", maybeRefresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", maybeRefresh);
+    };
+  }, [hydrated, user?.userId, isOrderOpen, decision, busy, load]);
+
+  const activeRefund =
+    (selectedRefundId && order?.refunds?.find((r) => r.id === selectedRefundId)) ||
+    (refund && order?.refunds?.find((r) => r.id === refund.id)) ||
+    refund;
+
   // dipanggil dari RefundDecisionModal
   async function decide(note) {
+    if (!activeRefund) return;
     const approve = decision === "approve";
     const verb = decision;
     // hanya approve refund "barang tak sampai" yang memindahkan dana onchain; sisanya off-chain tanpa gas
-    const needsChain = approve && refund.notDelivered;
+    const needsChain = approve && activeRefund.notDelivered;
 
     setBusy(verb);
     try {
@@ -76,7 +161,7 @@ export default function AdminRefundDetailPage({ params }) {
       }
 
       setStep("Saving decision…");
-      const res = await refundService.AdminDecide(user.userId, refund.id, {
+      const res = await refundService.AdminDecide(user.userId, activeRefund.id, {
         approve,
         note: note || null,
         txHash,
@@ -86,6 +171,8 @@ export default function AdminRefundDetailPage({ params }) {
       toast.success(res.message);
       setDecision(null);
       await load();
+      refreshAdminNotifications(true);
+      refreshSellerNotifications(true);
     } catch (error) {
       toast.error(getChainErrorMessage(error, "Failed to submit decision."));
     } finally {
@@ -96,7 +183,7 @@ export default function AdminRefundDetailPage({ params }) {
 
   if (!hydrated || !loaded) return <OrderDetailSkeleton />;
 
-  if (!refund || !order) {
+  if (!activeRefund || !order) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
         <BackButton fallbackHref="/admin/refunds" />
@@ -112,18 +199,23 @@ export default function AdminRefundDetailPage({ params }) {
     );
   }
 
-  const invoiceMatches = !!order.invoiceTxHash && refund.invoiceTxHash?.toLowerCase() === order.invoiceTxHash.toLowerCase();
-  const pending = refund.status === "pending" && order.status === "refund_requested";
+  const invoiceMatches =
+    !!order.invoiceTxHash && activeRefund.invoiceTxHash?.toLowerCase() === order.invoiceTxHash.toLowerCase();
+  const pending = activeRefund.status === "pending" && order.status === "refund_requested";
+  const otherPendingAttempt =
+    !pending && order.status === "refund_requested"
+      ? (order.refunds || []).find((r) => r.status === "pending" && r.id !== activeRefund.id) || null
+      : null;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-4 sm:px-6 lg:px-8">
       <BackButton fallbackHref="/admin/refunds" />
       <div className="mb-5 mt-1">
         <h1 className="font-display text-xl font-semibold text-ink">
-          Refund #{refund.attempt} · {order.code}
+          Refund #{activeRefund.attempt} · {order.code}
         </h1>
         <p className="break-words [overflow-wrap:anywhere] text-sm text-ink-faint">
-          {order.buyerName} → {order.shopName} · requested {formatDate(toIsoDate(refund.createdAt))}
+          {order.buyerName} → {order.shopName} · requested {formatDate(toIsoDate(activeRefund.createdAt))}
         </p>
       </div>
 
@@ -131,16 +223,18 @@ export default function AdminRefundDetailPage({ params }) {
         <div className="flex min-w-0 flex-col gap-5">
           <section className="card p-5 sm:p-6">
             <h2 className="font-display text-base font-semibold text-ink">Buyer&apos;s request</h2>
-            {refund.notDelivered && (
+            {activeRefund.notDelivered && (
               <p className="mt-2 rounded-lg bg-signal-soft px-3 py-2 text-xs text-signal-dark">
                 Package not delivered 7 days after shipping. If approved, the refund is paid immediately (no return).
               </p>
             )}
-            <p className="mt-3 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm text-ink">{refund.reason}</p>
-            {refund.photoUrl && (
-              <a href={refund.photoUrl} target="_blank" rel="noreferrer" className="mt-3 block">
+            <p className="mt-3 whitespace-pre-line break-words [overflow-wrap:anywhere] text-sm text-ink">
+              {activeRefund.reason}
+            </p>
+            {activeRefund.photoUrl && (
+              <a href={activeRefund.photoUrl} target="_blank" rel="noreferrer" className="mt-3 block">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={refund.photoUrl} alt="Refund evidence" className="max-h-64 w-full rounded-xl border border-border object-cover" />
+                <img src={activeRefund.photoUrl} alt="Refund evidence" className="max-h-64 w-full rounded-xl border border-border object-cover" />
               </a>
             )}
 
@@ -148,7 +242,7 @@ export default function AdminRefundDetailPage({ params }) {
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-ink-faint">Invoice tx (from buyer)</dt>
                 <dd className="flex items-center gap-1.5">
-                  <TxLink hash={refund.invoiceTxHash} chars={5} />
+                  <TxLink hash={activeRefund.invoiceTxHash} chars={5} />
                   {invoiceMatches ? (
                     <CheckCircle2 size={14} className="text-ledger" />
                   ) : (
@@ -156,13 +250,13 @@ export default function AdminRefundDetailPage({ params }) {
                   )}
                 </dd>
               </div>
-              {refund.requestTxHash && (
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-ink-faint">Request tx</dt>
-                <dd>
-                  <TxLink hash={refund.requestTxHash} chars={5} />
-                </dd>
-              </div>
+              {activeRefund.requestTxHash && (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-ink-faint">Request tx</dt>
+                  <dd>
+                    <TxLink hash={activeRefund.requestTxHash} chars={5} />
+                  </dd>
+                </div>
               )}
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-ink-faint">Courier / tracking</dt>
@@ -198,7 +292,7 @@ export default function AdminRefundDetailPage({ params }) {
                 <ul className="mt-3 list-disc pl-5 text-xs text-ink-soft">
                   <li>
                     <strong>Approve</strong>:{" "}
-                    {refund.notDelivered
+                    {activeRefund.notDelivered
                       ? "refund is paid to the buyer right away."
                       : "the buyer must ship the item back within 3 days; the refund is paid when the seller confirms (or automatically 3 days after the return arrives)."}
                   </li>
@@ -219,29 +313,52 @@ export default function AdminRefundDetailPage({ params }) {
                 </div>
                 <p className="mt-2 flex items-start gap-1.5 text-[11px] text-ink-faint">
                   <ShieldAlert size={12} className="mt-0.5 shrink-0" />
-                  {refund.notDelivered
+                  {activeRefund.notDelivered
                     ? "Approving pays the refund on-chain: use the MetaMask wallet that has ADMIN_ROLE in the escrow contract."
                     : "Approve and reject are recorded off-chain, no MetaMask transaction needed."}
                 </p>
               </>
             ) : (
-              <p className="mt-3 rounded-lg bg-paper/70 px-3 py-2 text-xs text-ink-soft">
-                Status: <span className="font-medium text-ink">{refund.status}</span>
-                {refund.adminNote ? ` · ${refund.adminNote}` : ""}
-                {refund.decisionTxHash && (
-                  <>
-                    {" "}
-                    · <TxLink hash={refund.decisionTxHash} chars={4} />
-                  </>
+              <>
+                <p className="mt-3 rounded-lg bg-paper/70 px-3 py-2 text-xs text-ink-soft">
+                  Status: <span className="font-medium text-ink">{activeRefund.status}</span>
+                  {activeRefund.adminNote ? ` · ${activeRefund.adminNote}` : ""}
+                  {activeRefund.decisionTxHash && (
+                    <>
+                      {" "}
+                      · <TxLink hash={activeRefund.decisionTxHash} chars={4} />
+                    </>
+                  )}
+                </p>
+                {otherPendingAttempt && (
+                  <div className="mt-3 rounded-xl border border-signal/30 bg-signal-soft p-3 text-xs text-signal-dark">
+                    <p>
+                      Buyer submitted a newer refund request (<strong>Attempt #{otherPendingAttempt.attempt}</strong>)
+                      that is waiting for your decision.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedRefundId(otherPendingAttempt.id)}
+                      className="btn-primary mt-2.5 w-full"
+                    >
+                      Review Attempt #{otherPendingAttempt.attempt}
+                      <ArrowRight size={15} />
+                    </button>
+                  </div>
                 )}
-              </p>
+              </>
             )}
           </section>
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
           <InvoiceCard tx={order} />
-          <RefundHistory refunds={order.refunds} max={order.maxRefundRequests} />
+          <RefundHistory
+            refunds={order.refunds}
+            max={order.maxRefundRequests}
+            activeId={activeRefund.id}
+            onSelect={(r) => setSelectedRefundId(r.id)}
+          />
           <EscrowCard tx={order} viewer="admin" />
         </div>
       </div>
@@ -252,7 +369,7 @@ export default function AdminRefundDetailPage({ params }) {
         onClose={() => setDecision(null)}
         onConfirm={decide}
         order={order}
-        refund={refund}
+        refund={activeRefund}
         processing={!!busy}
         step={step}
       />

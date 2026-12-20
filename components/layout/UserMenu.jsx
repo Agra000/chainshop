@@ -18,10 +18,13 @@ import { Avatar } from "@/components/common/Avatar";
 import { SellerRegistrationModal } from "@/components/seller/SellerRegistrationModal";
 import { CountBadge } from "@/components/common/CountBadge";
 import { useSellerNotifications } from "@/context/SellerNotificationContext";
+import { useAdminNotifications } from "@/context/AdminNotificationContext";
 
 export function UserMenu() {
   const { user, isAdmin, logout } = useAuth();
   const { total: sellerNotifCount } = useSellerNotifications();
+  const { pendingRefunds: adminNotifCount } = useAdminNotifications();
+  const totalNotifCount = sellerNotifCount + (isAdmin ? adminNotifCount : 0);
   const [open, setOpen] = useState(false);
   const [sellerModalOpen, setSellerModalOpen] = useState(false);
   const menuRef = useRef(null);
@@ -60,11 +63,11 @@ export function UserMenu() {
         >
           <span className="relative">
             <Avatar name={user.name} seed={user.walletAddress} size={32} />
-            {/* order toko yang butuh perhatian (sama dengan angka di dropdown & dashboard) */}
+            {/* total item yang butuh perhatian (order toko + pengajuan refund admin) */}
             <CountBadge
-              count={sellerNotifCount}
+              count={totalNotifCount}
               variant="white"
-              label={`${sellerNotifCount} shop order${sellerNotifCount > 1 ? "s" : ""} need your attention`}
+              label={`${totalNotifCount} item${totalNotifCount > 1 ? "s" : ""} need your attention`}
               className="absolute -right-2 -top-1.5"
             />
           </span>
@@ -138,7 +141,12 @@ export function UserMenu() {
                     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-signal-soft">
                       <Scale size={14} className="text-signal-dark" />
                     </div>
-                    <span className="truncate">Refund Arbitration</span>
+                    <span className="min-w-0 flex-1 truncate">Refund Arbitration</span>
+                    <CountBadge
+                      count={adminNotifCount}
+                      label={`${adminNotifCount} pending refund request${adminNotifCount > 1 ? "s" : ""}`}
+                      className="shrink-0"
+                    />
                   </Link>
                 </div>
                 <div className="mx-3.5 my-1.5 h-px bg-border" />

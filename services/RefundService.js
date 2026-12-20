@@ -37,6 +37,13 @@ export const refundService = {
 
   // ===== Admin (= arbiter) =====
 
+  AdminNotifications: async (userId) => {
+    const response = await api.get("/Refund/admin-notifications", {
+      params: { userId },
+    });
+    return response.data;
+  },
+
   AdminList: async (userId, status) => {
     const response = await api.get("/Refund/admin-list", {
       params: { userId, status: status || undefined },
